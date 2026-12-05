@@ -11,15 +11,13 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    screens: {
-                        'xs': '375px',
-                    },
+                    screens: { 'xs': '375px' },
                     colors: {
-                        primary: '#10b981',
-                        secondary: '#0ea5e9',
-                        accent: '#f59e0b',
+                        primary: '#059669',
+                        secondary: '#0284c7',
+                        accent: '#d97706',
                         dark: '#0f172a',
-                        card: '#1e293b',
+                        card: '#ffffff',
                     }
                 }
             }
@@ -27,47 +25,38 @@
     </script>
 </head>
 
-<body class="bg-dark text-slate-50">
+<body class="bg-slate-50 text-slate-900">
 
     <!-- Admin Navigation -->
-    <!-- Admin Navigation -->
-    <nav class="sticky top-0 z-[60] glass-card border-b border-slate-700">
+    <nav class="sticky top-0 z-[60] bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap justify-between min-h-[4rem] items-center py-2 gap-y-2">
-                <div class="flex items-center gap-2">
-                    <a href="index.html"
-                        class="w-8 h-8 sm:w-10 sm:h-10 sports-gradient rounded-lg flex items-center justify-center shadow-lg shrink-0">
-                        <span class="text-white font-bold text-lg sm:text-xl">P4</span>
-                    </a>
-                    <span class="text-base sm:text-xl font-bold tracking-tight whitespace-nowrap">CLUB <span
-                            class="text-primary">ADMIN</span></span>
-                </div>
+                <a href="index.html" class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 sports-gradient rounded-xl flex items-center justify-center shadow-sm shrink-0">
+                        <span class="text-white font-bold text-lg">P4</span>
+                    </div>
+                    <span class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap">CLUB <span class="text-emerald-600">ADMIN</span></span>
+                </a>
 
-                <div class="flex items-center gap-2 sm:gap-4 overflow-x-auto no-scrollbar">
+                <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar">
                     <button onclick="syncPlayerStatsToFirestore()"
-                        class="hidden md:inline-flex btn-secondary text-[10px] sm:text-sm px-2 sm:px-4 py-1.5 sm:py-2 items-center gap-1 sm:gap-2 border-primary/50 text-primary whitespace-nowrap">
-                        🔄 <span class="hidden xs:inline">Sync All Stats</span><span class="xs:hidden">Sync</span>
+                        class="hidden md:inline-flex btn-secondary text-xs sm:text-sm px-3.5 py-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 whitespace-nowrap">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                        <span>Sync All Stats</span>
                     </button>
                     <button id="export-csv" onclick="exportStatsCSV()"
-                        class="hidden md:inline-flex btn-secondary text-[10px] sm:text-sm px-2 sm:px-4 py-1.5 sm:py-2 items-center gap-1 sm:gap-2 whitespace-nowrap">
-                        <svg class="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4">
-                            </path>
+                        class="hidden md:inline-flex btn-secondary text-xs sm:text-sm px-3.5 py-2 whitespace-nowrap">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                         </svg>
-                        <span class="hidden xs:inline">Export CSV</span><span class="xs:hidden">Export</span>
+                        <span>Export CSV</span>
                     </button>
-                    <button onclick="logout()"
-                        class="hidden md:block nav-link text-[10px] sm:text-sm text-slate-400 hover:text-white whitespace-nowrap mr-2">Exit</button>
-                    <button onclick="logout()"
-                        class="hidden md:block nav-link text-[10px] sm:text-sm text-red-400 hover:text-red-300 whitespace-nowrap">Logout</button>
+                    <a href="index.html" class="hidden md:inline-flex text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 px-2 py-1 whitespace-nowrap">Public Site</a>
+                    <button onclick="logout()" class="hidden md:inline-flex text-xs sm:text-sm font-semibold text-red-600 hover:text-red-700 px-2 py-1 whitespace-nowrap">Logout</button>
 
-                    <!-- Hamburger Menu Button -->
-                    <button onclick="toggleMobileMenu()"
-                        class="md:hidden text-white focus:outline-none z-50 relative p-2 ml-auto">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path id="hamburger-icon-path" stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-700 focus:outline-none z-50 relative p-2 ml-auto">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path id="hamburger-icon-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
                         </svg>
                     </button>
                 </div>
@@ -77,29 +66,25 @@
 
     <!-- Mobile Menu Overlay -->
     <div id="mobile-menu"
-        class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-xl transform translate-x-full transition-transform duration-300 md:hidden flex flex-col pt-24 px-8">
-        <button onclick="toggleMobileMenu()" class="absolute top-6 right-6 text-white p-2">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        class="fixed inset-0 z-50 bg-white/95 backdrop-blur-xl transform translate-x-full transition-transform duration-300 md:hidden flex flex-col pt-24 px-8">
+        <button onclick="toggleMobileMenu()" class="absolute top-5 right-5 text-slate-700 p-2">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
         </button>
-        <div class="flex flex-col gap-6 text-right">
-            <a href="index.html"
-                class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Dashboard</a>
-            <a href="stats/stats.html"
-                class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Player Stats</a>
-            <a href="stats/player-comparison.html"
-                class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Comparison</a>
-            <a href="points-system.html" class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Points System</a>
-            <a href="matches.html" class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Match
-                History</a>
+        <div class="flex flex-col gap-5 text-right">
+            <a href="index.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Dashboard</a>
+            <a href="stats/stats.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Player Stats</a>
+            <a href="stats/player-comparison.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Comparison</a>
+            <a href="points-system.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Points System</a>
+            <a href="matches.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Match History</a>
+            <a href="summary.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Final Summary</a>
+            <a href="breakdown.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Year Breakdown</a>
 
-            <div class="mt-8 pt-8 border-t border-slate-700 flex flex-col gap-4">
-                <button onclick="syncPlayerStatsToFirestore()" class="text-xl font-bold text-primary text-right">🔄 Sync
-                    Stats</button>
-                <button onclick="exportStatsCSV()" class="text-xl font-bold text-slate-300 text-right">📥 Export
-                    CSV</button>
-                <button onclick="logout()" class="text-xl font-bold text-red-500 text-right">Logout</button>
+            <div class="mt-6 pt-6 border-t border-slate-200 flex flex-col gap-4">
+                <button onclick="syncPlayerStatsToFirestore()" class="text-xl font-bold text-emerald-600 text-right">Sync Stats</button>
+                <button onclick="exportStatsCSV()" class="text-xl font-bold text-slate-700 text-right">Export CSV</button>
+                <button onclick="logout()" class="text-xl font-bold text-red-600 text-right">Logout</button>
             </div>
         </div>
     </div>
@@ -108,48 +93,104 @@
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
 
             <!-- Sidebar: Admin Menu -->
-            <div class="space-y-4">
+            <div id="admin-sidebar" class="space-y-2.5">
                 <button onclick="switchTab('sessions')"
-                    class="w-full text-left p-4 rounded-xl glass-card border-l-4 border-primary hover:bg-slate-800 transition-all">
-                    <span class="block font-bold">Sessions</span>
-                    <span class="text-xs text-slate-400">Match & Training Data</span>
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-emerald-500 bg-emerald-50/70 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-900 text-sm">Sessions</span>
+                        <span class="text-xs text-slate-500">Match & Training Data</span>
+                    </div>
                 </button>
+
                 <button onclick="switchTab('players')"
-                    class="w-full text-left p-4 rounded-xl glass-card border-l-4 border-slate-700 hover:border-secondary hover:bg-slate-800 transition-all">
-                    <span class="block font-bold text-slate-400">Player List</span>
-                    <span class="text-xs text-slate-400">Manage Squad</span>
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-slate-200 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-500 text-sm">Player List</span>
+                        <span class="text-xs text-slate-500">Manage Squad</span>
+                    </div>
                 </button>
+
+                <button onclick="switchTab('awards')"
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-slate-200 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-500 text-sm">December Awards</span>
+                        <span class="text-xs text-slate-500">Golden Boot, GK, Def, POTY</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('manual')"
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-slate-200 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-500 text-sm">Manual Entries</span>
+                        <span class="text-xs text-slate-500">Missed Player Stats</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('summary')"
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-slate-200 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-500 text-sm">Final Summary</span>
+                        <span class="text-xs text-slate-500">Downloadable Season Table</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('breakdown')"
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-slate-200 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center text-violet-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-500 text-sm">Year Breakdown</span>
+                        <span class="text-xs text-slate-500">Matches, Sides & Discipline</span>
+                    </div>
+                </button>
+
                 <button onclick="switchTab('analytics')"
-                    class="w-full text-left p-4 rounded-xl glass-card border-l-4 border-slate-700 hover:border-accent hover:bg-slate-800 transition-all">
-                    <span class="block font-bold text-slate-400">Deep Analytics</span>
-                    <span class="text-xs text-slate-400">Advanced Metrics</span>
+                    class="w-full text-left p-4 rounded-2xl glass-card border-l-4 border-slate-200 hover:bg-slate-50 transition-all flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-slate-500 text-sm">Deep Analytics</span>
+                        <span class="text-xs text-slate-500">Advanced Metrics</span>
+                    </div>
                 </button>
             </div>
 
             <!-- Main Admin View -->
             <div class="lg:col-span-3">
                 <div id="admin-content" class="space-y-6 hidden">
-                    <!-- Session Entry Header -->
-                    <div class="flex justify-between items-center">
-                        <h2 id="tab-title" class="text-3xl font-extrabold">Session Management</h2>
-                        <button onclick="openNewSessionModal()" class="btn-primary flex items-center gap-2">
-                            <span class="text-xl">+</span> Add New Session
+                    <div class="flex flex-wrap justify-between items-center gap-4">
+                        <h2 id="tab-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Session Management</h2>
+                        <button id="add-session-btn" onclick="openNewSessionModal()" class="btn-primary text-sm">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            Add New Session
                         </button>
                     </div>
 
                     <div id="session-list" class="grid grid-cols-1 gap-4">
-                        <!-- sessions will be listed here -->
-                        <div
-                            class="glass-card p-12 rounded-2xl flex flex-col items-center justify-center text-center opacity-50">
-                            <div class="w-16 h-16 bg-slate-700 rounded-full flex items-center justify-center mb-4">
-                                <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        <div class="glass-card p-12 rounded-2xl flex flex-col items-center justify-center text-center">
+                            <div class="w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                                 </svg>
                             </div>
-                            <p class="text-slate-400 italic">No sessions recorded yet. Start by adding your first match
-                                or training.</p>
+                            <p class="text-slate-500 italic">No sessions recorded yet. Start by adding your first match or training.</p>
                         </div>
                     </div>
                 </div>
@@ -159,42 +200,37 @@
 
     <!-- Modals (Hidden by default) -->
     <div id="modal-overlay"
-        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
-        <!-- New Session Modal Content will be injected here -->
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
     </div>
 
     <!-- Login Modal -->
-    <div id="admin-login-modal" class="fixed inset-0 bg-dark z-[200] flex items-center justify-center p-4">
-        <div class="glass-card p-10 rounded-3xl w-full max-w-md border border-slate-700 text-center">
-            <div class="w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-                <span class="text-3xl">🔒</span>
+    <div id="admin-login-modal" class="fixed inset-0 bg-slate-50 z-[200] flex items-center justify-center p-4">
+        <div class="glass-card p-8 sm:p-10 rounded-3xl w-full max-w-md text-center">
+            <div class="w-16 h-16 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-6 text-emerald-600">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
-            <h2 class="text-2xl font-black text-white mb-2">Admin Access</h2>
-            <p class="text-slate-400 text-sm mb-8">Please authenticate to continue</p>
+            <h2 class="text-2xl font-black text-slate-900 mb-2">Admin Access</h2>
+            <p class="text-slate-500 text-sm mb-8">Please authenticate to continue</p>
 
             <form onsubmit="login(event)" class="space-y-4 text-left">
                 <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Email Address</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase">Email Address</label>
                     <input type="email" id="admin-email" required
-                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-primary outline-none transition-colors">
+                        class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-900 focus:border-emerald-500 outline-none transition-colors">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Password</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase">Password</label>
                     <input type="password" id="admin-password" required
-                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-primary outline-none transition-colors">
+                        class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-900 focus:border-emerald-500 outline-none transition-colors">
                 </div>
                 <div id="login-error"
-                    class="hidden text-red-500 text-xs font-bold text-center bg-red-500/10 py-2 rounded-lg border border-red-500/20">
+                    class="hidden text-red-600 text-xs font-bold text-center bg-red-50 py-2.5 rounded-xl border border-red-200">
                     Invalid credentials
                 </div>
-                <button type="submit"
-                    class="w-full btn-primary py-3 rounded-xl font-bold text-lg shadow-lg hover:shadow-primary/20 transition-all">
-                    Login
-                </button>
+                <button type="submit" class="w-full btn-primary py-3 rounded-xl font-bold text-base">Login</button>
             </form>
-            <div class="mt-8 pt-6 border-t border-slate-700/50">
-                <a href="index.html" class="text-slate-500 text-xs font-bold hover:text-white transition-colors">←
-                    Return to Website</a>
+            <div class="mt-8 pt-6 border-t border-slate-200">
+                <a href="index.html" class="text-slate-500 text-xs font-bold hover:text-slate-900 transition-colors">← Return to Website</a>
             </div>
         </div>
     </div>

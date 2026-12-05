@@ -15,16 +15,34 @@ import {
     orderBy
 } from './firebase-config.js';
 import Analytics from './analytics.js';
+import Icons from './icons.js';
+import {
+    renderAdminAwards,
+    renderManualEntries,
+    renderFinalSummary,
+    renderYearlyBreakdown,
+    getFilteredSummaryRows,
+    getDefaultYear
+} from './reports.js';
 
 // --- State Management ---
 const State = {
     players: [],
     sessions: [],
+    adjustments: [],
     currentTab: 'sessions', // Default tab
     playerSearchQuery: '',
     playerFilterPos: 'all',
     matchSearchQuery: '',
     matchFilterType: 'all',
+    awardYear: null,
+    summaryYear: 'all',
+    summaryFilterPos: 'all',
+    summarySearch: '',
+    summarySortKey: 'totalPoints',
+    summarySortDir: 'desc',
+    breakdownYear: null,
+    manualDraft: null,
     comparisonState: { playerA: null, playerB: null, activeSlot: null }, // Comparison State
     user: null, // Auth user
 
@@ -39,8 +57,10 @@ const State = {
         try {
             const savedPlayers = localStorage.getItem('p4fc_players');
             const savedSessions = localStorage.getItem('p4fc_sessions');
+            const savedAdjustments = localStorage.getItem('p4fc_adjustments');
             if (savedPlayers) this.players = JSON.parse(savedPlayers);
             if (savedSessions) this.sessions = JSON.parse(savedSessions);
+            if (savedAdjustments) this.adjustments = JSON.parse(savedAdjustments);
         } catch (e) {
             console.error("Error loading local storage", e);
         }
@@ -49,6 +69,7 @@ const State = {
     saveLocal() {
         localStorage.setItem('p4fc_players', JSON.stringify(this.players));
         localStorage.setItem('p4fc_sessions', JSON.stringify(this.sessions));
+        localStorage.setItem('p4fc_adjustments', JSON.stringify(this.adjustments));
     },
 
     subscribeToData() {
@@ -64,6 +85,14 @@ const State = {
         const qSessions = query(collection(db, "sessions"));
         onSnapshot(qSessions, (snapshot) => {
             this.sessions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            this.saveLocal();
+            this.render();
+        });
+
+        // Subscribe to Independent Player Adjustments
+        const qAdjustments = query(collection(db, "adjustments"));
+        onSnapshot(qAdjustments, (snapshot) => {
+            this.adjustments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             this.saveLocal();
             this.render();
         });
@@ -96,11 +125,29 @@ const State = {
             this.renderMatchHistoryPage();
         } else if (path.includes('player-comparison.html')) {
             this.renderComparePage();
+        } else if (path.includes('summary.html')) {
+            this.renderSummaryView();
+        } else if (path.includes('breakdown.html')) {
+            this.renderBreakdownView();
         } else if (path.includes('admin.html')) {
             if (this.user) this.renderAdminDashboard();
         } else {
             this.renderPublicDashboard();
         }
+    },
+
+    renderSummaryView() {
+        const container = window.location.pathname.toLowerCase().includes('admin.html')
+            ? document.getElementById('session-list')
+            : document.getElementById('final-summary-container');
+        renderFinalSummary(container, this);
+    },
+
+    renderBreakdownView() {
+        const container = window.location.pathname.toLowerCase().includes('admin.html')
+            ? document.getElementById('session-list')
+            : document.getElementById('yearly-breakdown-container');
+        renderYearlyBreakdown(container, this);
     },
 
     renderComparePage() {
@@ -133,7 +180,7 @@ const State = {
         });
 
         if (filtered.length === 0) {
-            container.innerHTML = `<div class="col-span-full py-20 text-center glass-card rounded-3xl"><div class="text-4xl mb-4">🏟️</div><p class="text-slate-500 italic">No matches found matching your criteria.</p></div>`;
+            container.innerHTML = `<div class="col-span-full py-20 text-center glass-card rounded-3xl"><div class="flex justify-center mb-4 text-slate-400">${Icons.stadium('w-10 h-10')}</div><p class="text-slate-500 italic">No matches found matching your criteria.</p></div>`;
             return;
         }
 
@@ -147,48 +194,46 @@ const State = {
         const t2 = isAway ? s.teams[0] : s.teams[1];
 
         return `
-            <div class="glass-card overflow-hidden rounded-3xl border border-slate-700 hover:border-primary/30 transition-all group">
-                <div class="p-4 sm:p-6">
+            <div class="glass-card overflow-hidden rounded-3xl hover:border-emerald-300 transition-all group">
+                <div class="p-5 sm:p-6">
                     <div class="flex flex-col gap-4">
-                        <!-- Date at top -->
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="bg-slate-800 rounded-xl px-3 py-1.5 border border-slate-700 flex items-center gap-2">
-                                    <div class="text-xl font-black">${new Date(s.date).getDate()}</div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <div class="bg-slate-50 rounded-xl px-3 py-1.5 border border-slate-200 flex items-center gap-2">
+                                    <div class="text-xl font-black text-slate-900">${new Date(s.date).getDate()}</div>
                                     <div class="flex flex-col">
-                                        <span class="text-[9px] text-slate-400 font-bold uppercase leading-none">${new Date(s.date).toLocaleDateString('en-GB', { month: 'short' })}</span>
-                                        <span class="text-[9px] text-slate-500 font-bold uppercase">${new Date(s.date).getFullYear()}</span>
+                                        <span class="text-[9px] text-slate-500 font-bold uppercase leading-none">${new Date(s.date).toLocaleDateString('en-GB', { month: 'short' })}</span>
+                                        <span class="text-[9px] text-slate-400 font-bold uppercase">${new Date(s.date).getFullYear()}</span>
                                     </div>
                                 </div>
-                                <span class="px-2 py-0.5 bg-primary/10 text-primary text-[9px] font-black rounded uppercase tracking-widest border border-primary/20">${s.type === 'inhouse' ? 'in-house' : s.type}</span>
-                                ${s.type === 'match' ? `<span class="px-2 py-0.5 bg-secondary/10 text-secondary text-[9px] font-black rounded uppercase tracking-widest border border-secondary/20">${s.location || 'home'}</span>` : ''}
+                                <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold rounded-lg uppercase tracking-wider border border-emerald-200">${s.type === 'inhouse' ? 'in-house' : s.type}</span>
+                                ${s.type === 'match' ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-50 text-sky-700 text-[10px] font-extrabold rounded-lg uppercase tracking-wider border border-sky-200">${(s.location || 'home') === 'away' ? Icons.away('w-3 h-3') : Icons.home('w-3 h-3')} ${s.location || 'home'}</span>` : ''}
                             </div>
-                            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-tight text-right">Coach: ${(s.type === 'training' || s.type === 'inhouse') ? (s.coach || '--') : (s.teams[0].coach || '--')}</div>
+                            <div class="text-[11px] text-slate-500 font-semibold uppercase tracking-tight text-right">Coach: ${(s.type === 'training' || s.type === 'inhouse') ? (s.coach || '--') : (s.teams[0].coach || '--')}</div>
                         </div>
 
-                        <!-- Teams and Score aligned horizontally -->
-                        <div class="flex items-center justify-between gap-4 py-4 bg-slate-900/50 rounded-2xl px-4 border border-slate-700/50">
-                            <div class="flex-1 flex items-center gap-3">
+                        <div class="flex items-center justify-between gap-4 py-4 bg-slate-50 rounded-2xl px-4 sm:px-6 border border-slate-200/80">
+                            <div class="flex-1 flex items-center gap-3 min-w-0">
                                 ${this.getTeamFlag(t1.name)}
-                                <h4 class="text-base sm:text-xl font-bold truncate">${t1.name}</h4>
-                            </div>
-                            
-                            <div class="flex items-center gap-3 sm:gap-6 px-4 sm:px-8 py-2 bg-slate-900 rounded-xl border border-slate-700 shrink-0 shadow-inner">
-                                <span class="text-2xl sm:text-3xl font-black text-primary">${t1.score}</span>
-                                <span class="text-slate-600 font-bold text-xs">VS</span>
-                                <span class="text-2xl sm:text-3xl font-black text-primary">${t2.score}</span>
+                                <h4 class="text-base sm:text-xl font-extrabold text-slate-900 truncate">${t1.name}</h4>
                             </div>
 
-                            <div class="flex-1 flex items-center justify-end gap-3 text-right">
-                                <h4 class="text-base sm:text-xl font-bold truncate">${t2.name}</h4>
+                            <div class="flex items-center gap-3 sm:gap-5 px-4 sm:px-7 py-2 bg-white rounded-xl border border-slate-200 shrink-0 shadow-sm">
+                                <span class="text-2xl sm:text-3xl font-black text-emerald-600">${t1.score}</span>
+                                <span class="text-slate-400 font-bold text-xs">VS</span>
+                                <span class="text-2xl sm:text-3xl font-black text-emerald-600">${t2.score}</span>
+                            </div>
+
+                            <div class="flex-1 flex items-center justify-end gap-3 text-right min-w-0">
+                                <h4 class="text-base sm:text-xl font-extrabold text-slate-900 truncate">${t2.name}</h4>
                                 ${this.getTeamFlag(t2.name)}
                             </div>
                         </div>
                     </div>
-                    <div class="mt-8 pt-6 border-t border-slate-700/50">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            <div><h5 class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">${t1.name} Lineup & Contributions</h5><div class="flex flex-wrap gap-2">${this.renderExpandedPlayers(t1)}</div></div>
-                            <div class="md:text-right"><h5 class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">${t2.name} Lineup & Contributions</h5><div class="flex flex-wrap gap-2 md:justify-end">${this.renderExpandedPlayers(t2)}</div></div>
+                    <div class="mt-6 pt-5 border-t border-slate-200/80">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div><h5 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-3">${t1.name} Lineup & Contributions</h5><div class="flex flex-wrap gap-2">${this.renderExpandedPlayers(t1)}</div></div>
+                            <div class="md:text-right"><h5 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-3">${t2.name} Lineup & Contributions</h5><div class="flex flex-wrap gap-2 md:justify-end">${this.renderExpandedPlayers(t2)}</div></div>
                         </div>
                     </div>
                 </div>
@@ -199,7 +244,7 @@ const State = {
         const container = document.getElementById('latest-match-container');
         if (!container) return;
         if (this.sessions.length === 0) {
-            container.innerHTML = `<div class="glass-card p-12 rounded-2xl text-center"><h2 class="text-xl text-slate-400">Welcome to Phase 4 FC</h2><p class="mt-2">No recent sessions recorded.</p></div>`;
+            container.innerHTML = `<div class="glass-card p-12 rounded-3xl text-center"><h2 class="text-xl font-bold text-slate-700">Welcome to Phase 4 FC</h2><p class="mt-2 text-slate-500 text-sm">No recent sessions recorded.</p></div>`;
             return;
         }
         const sorted = [...this.sessions].sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -210,51 +255,49 @@ const State = {
         const t2 = isAway ? latest.teams[0] : latest.teams[1];
 
         container.innerHTML = `
-            <div class="glass-card rounded-3xl overflow-hidden relative border border-slate-700">
+            <div class="glass-card rounded-3xl overflow-hidden relative">
                 <div class="p-6 md:p-8">
-                    <!-- Date and Type at top -->
-                    <div class="flex items-center justify-between mb-8">
-                        <div class="text-left">
-                            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-widest leading-none mb-1">${new Date(latest.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
-                            <span class="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-black rounded uppercase tracking-widest border border-primary/20">${latest.type === 'inhouse' ? 'in-house match' : latest.type}</span>
-                            ${latest.type === 'match' ? `<span class="ml-2 px-2 py-0.5 bg-secondary/10 text-secondary text-[10px] font-black rounded uppercase tracking-widest border border-secondary/20">${latest.location || 'home'}</span>` : ''}
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="text-left flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-xs text-slate-500 font-semibold mr-2">${Icons.calendar('w-3.5 h-3.5 text-slate-400')} ${new Date(latest.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}</span>
+                            <span class="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider border border-emerald-200">${latest.type === 'inhouse' ? 'in-house match' : latest.type}</span>
+                            ${latest.type === 'match' ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-sky-50 text-sky-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider border border-sky-200">${(latest.location || 'home') === 'away' ? Icons.away('w-3 h-3') : Icons.home('w-3 h-3')} ${latest.location || 'home'}</span>` : ''}
                         </div>
-                        <div class="text-[10px] text-slate-600 font-black uppercase tracking-tighter">Latest Session</div>
+                        <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">Latest Session</span>
                     </div>
 
-                    <!-- Horizontal Scoreline -->
-                    <div class="flex items-center justify-between gap-2 sm:gap-6 py-8 bg-slate-900/50 rounded-2xl px-4 sm:px-8 border border-slate-700/50">
+                    <div class="flex items-center justify-between gap-2 sm:gap-6 py-8 bg-slate-50 rounded-2xl px-4 sm:px-10 border border-slate-200/80">
                         <div class="flex-1 flex flex-col items-center md:items-end text-center md:text-right">
                             <div class="flex items-center gap-2 mb-2">
                                 ${this.getTeamFlag(t1.name)}
-                                <h4 class="text-slate-400 text-[10px] sm:text-xs font-black uppercase truncate max-w-[80px] sm:max-w-none">${t1.name}</h4>
+                                <h4 class="text-slate-600 text-xs sm:text-sm font-extrabold uppercase truncate max-w-[90px] sm:max-w-none">${t1.name}</h4>
                             </div>
-                            <div class="text-4xl sm:text-6xl font-black">${t1.score}</div>
+                            <div class="text-4xl sm:text-6xl font-black text-slate-900">${t1.score}</div>
                         </div>
 
-                        <div class="px-4 sm:px-6 py-2 bg-slate-800 rounded-xl border border-slate-700 shrink-0 shadow-inner">
-                            <span class="text-slate-600 font-black text-xs sm:text-sm">VS</span>
+                        <div class="px-4 sm:px-6 py-2.5 bg-white rounded-xl border border-slate-200 shrink-0 shadow-sm">
+                            <span class="text-slate-400 font-black text-xs sm:text-sm">VS</span>
                         </div>
 
                         <div class="flex-1 flex flex-col items-center md:items-start text-center md:text-left">
                             <div class="flex items-center gap-2 mb-2">
-                                <h4 class="text-slate-400 text-[10px] sm:text-xs font-black uppercase truncate max-w-[80px] sm:max-w-none">${t2.name}</h4>
+                                <h4 class="text-slate-600 text-xs sm:text-sm font-extrabold uppercase truncate max-w-[90px] sm:max-w-none">${t2.name}</h4>
                                 ${this.getTeamFlag(t2.name)}
                             </div>
-                            <div class="text-4xl sm:text-6xl font-black">${t2.score}</div>
+                            <div class="text-4xl sm:text-6xl font-black text-slate-900">${t2.score}</div>
                         </div>
                     </div>
-                    <div class="mt-8 flex justify-center gap-4">
-                        <button onclick="State.toggleHeroExpand()" class="text-xs font-bold text-slate-500 hover:text-primary transition-colors flex items-center gap-2 uppercase tracking-widest bg-slate-800/50 px-4 py-2 rounded-full border border-slate-700">
+                    <div class="mt-6 flex justify-center">
+                        <button onclick="State.toggleHeroExpand()" class="text-xs font-bold text-slate-600 hover:text-emerald-700 transition-colors flex items-center gap-2 uppercase tracking-wider bg-slate-100 hover:bg-emerald-50 px-5 py-2.5 rounded-full border border-slate-200">
                             ${this.isHeroExpanded ? 'Hide Details' : 'View Lineups'}
-                            <svg class="w-4 h-4 transform ${this.isHeroExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            <svg class="w-4 h-4 transform transition-transform ${this.isHeroExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
                     </div>
                 </div>
-                <div id="hero-lineups" class="${this.isHeroExpanded ? 'block' : 'hidden'} border-t border-slate-700 bg-slate-900/50 animate-in slide-in-from-top duration-300">
-                    <div class="grid grid-cols-2 gap-0 divide-x divide-slate-700">
+                <div id="hero-lineups" class="${this.isHeroExpanded ? 'block' : 'hidden'} border-t border-slate-200 bg-slate-50/70">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
                         <div class="p-6 md:p-8"><div class="space-y-2">${this.renderExpandedPlayers(t1)}</div></div>
-                        <div class="p-6 md:p-8 text-right"><div class="space-y-2">${this.renderExpandedPlayers(t2)}</div></div>
+                        <div class="p-6 md:p-8 sm:text-right"><div class="space-y-2">${this.renderExpandedPlayers(t2)}</div></div>
                     </div>
                 </div>
             </div>`;
@@ -271,81 +314,82 @@ const State = {
         return sortedPlayers.map(p => {
             const hasContribution = p.goals > 0 || p.assists > 0 || p.yellow > 0 || p.red > 0;
             const isSub = p.role === 'sub';
-            let highlights = '';
+            let highlights = 'bg-white text-slate-700 border border-slate-200';
             if (hasContribution) {
-                if (isBlue) highlights = `bg-blue-500/20 text-blue-400 border border-blue-500/30`;
-                else if (isOrange) highlights = `bg-orange-500/20 text-orange-400 border border-orange-500/30`;
+                if (isBlue) highlights = 'bg-blue-50 text-blue-700 border border-blue-200';
+                else if (isOrange) highlights = 'bg-orange-50 text-orange-700 border border-orange-200';
+                else highlights = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
             }
 
             return `
-                <div class="flex items-center gap-2 ${team.name.toLowerCase().includes('blue') || team.name.toLowerCase().includes('team 2') ? 'flex-row-reverse' : ''}">
-                    <div class="px-2 py-1 rounded text-[10px] font-bold uppercase transition-all flex items-center gap-1 ${highlights || 'text-slate-500'} ${isSub ? 'opacity-75' : ''}">
-                        ${p.isCaptain ? '<span class="text-accent font-black mr-0.5" title="Captain">Ⓒ</span>' : ''}
-                        ${p.name}
-                        ${isSub ? '<span class="text-xs" title="Substitute">🔄</span>' : ''}
-                        ${p.goals > 0 ? `<span class="ml-1 opacity-80" title="Goals">⚽${p.goals}</span>` : ''}
-                        ${p.assists > 0 ? `<span class="ml-1 opacity-80" title="Assists">👟${p.assists}</span>` : ''}
-                        ${p.ownGoals > 0 ? `<span class="ml-1 text-red-400" title="Own Goal">⚠️OG</span>` : ''}
-                        <div class="flex gap-0.5 ml-1">
-                            ${Array(p.yellow || 0).fill(0).map(() => `<span class="text-[10px]" title="Yellow Card">🟨</span>`).join('')}
-                            ${Array(p.red || 0).fill(0).map(() => `<span class="text-[10px]" title="Red Card">🟥</span>`).join('')}
-                        </div>
+                <div class="flex items-center gap-2 ${team.name.toLowerCase().includes('blue') || team.name.toLowerCase().includes('team 2') ? 'sm:flex-row-reverse' : ''}">
+                    <div class="px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase transition-all inline-flex items-center gap-1.5 ${highlights} ${isSub ? 'opacity-80' : ''}">
+                        ${p.isCaptain ? '<span class="px-1 rounded bg-amber-100 text-amber-700 font-black text-[9px]" title="Captain">C</span>' : ''}
+                        <span>${p.name}</span>
+                        ${isSub ? `<span class="text-slate-400" title="Substitute">${Icons.swap('w-3 h-3')}</span>` : ''}
+                        ${p.goals > 0 ? `<span class="inline-flex items-center gap-0.5 text-emerald-600 font-extrabold" title="Goals">${Icons.goal('w-3 h-3')}${p.goals}</span>` : ''}
+                        ${p.assists > 0 ? `<span class="inline-flex items-center gap-0.5 text-sky-600 font-extrabold" title="Assists">${Icons.assist('w-3 h-3')}${p.assists}</span>` : ''}
+                        ${p.ownGoals > 0 ? `<span class="inline-flex items-center gap-0.5 text-red-600 font-extrabold" title="Own Goal">${Icons.alert('w-3 h-3')}OG</span>` : ''}
+                        ${(p.yellow > 0 || p.red > 0) ? `<span class="inline-flex items-center gap-0.5 ml-0.5">
+                            ${Array(p.yellow || 0).fill(0).map(() => `<span title="Yellow Card">${Icons.cardYellow('w-2.5 h-3.5')}</span>`).join('')}
+                            ${Array(p.red || 0).fill(0).map(() => `<span title="Red Card">${Icons.cardRed('w-2.5 h-3.5')}</span>`).join('')}
+                        </span>` : ''}
                     </div>
                 </div>`;
         }).join('');
     },
 
     getTeamFlag(teamName) {
-        const color = teamName.toLowerCase().includes('orange') || teamName.toLowerCase().includes('team 1') ? '#f97316' : teamName.toLowerCase().includes('blue') || teamName.toLowerCase().includes('team 2') ? '#3b82f6' : '#94a3b8';
-        return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="${color}"><path d="M5 21v-19h14l-2 5 2 5h-12v9h-2z"/></svg>`;
+        const color = teamName.toLowerCase().includes('orange') || teamName.toLowerCase().includes('team 1') ? '#ea580c' : teamName.toLowerCase().includes('blue') || teamName.toLowerCase().includes('team 2') ? '#2563eb' : '#64748b';
+        return `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="${color}"><path d="M5 21v-19h14l-2 5 2 5h-12v9h-2z"/></svg>`;
     },
 
     renderStatsOverview() {
-        if (!window.Analytics || !this.sessions.length) return;
-        const stats = Analytics.getPlayerStats(this.sessions, this.players);
+        if (!window.Analytics || (!this.sessions.length && !this.adjustments.length)) return;
+        const stats = Analytics.getPlayerStats(this.sessions, this.players, this.adjustments);
         const leaders = Analytics.getLeaders(stats);
 
         const ts = document.getElementById('top-scorer');
         const ta = document.getElementById('top-assister');
         const tk = document.getElementById('top-attendance');
 
-        if (ts) ts.innerHTML = `<span class="text-3xl font-bold">${leaders.topScorer ? leaders.topScorer.goals : 0}</span><div class="flex flex-col"><span class="text-primary text-[10px] font-black uppercase leading-none">Goals</span><span class="text-slate-400 text-[10px] font-bold truncate max-w-[80px]">${leaders.topScorer && leaders.topScorer.goals > 0 ? leaders.topScorer.name : '--'}</span></div>`;
-        if (ta) ta.innerHTML = `<span class="text-3xl font-bold">${leaders.topAssister ? leaders.topAssister.assists : 0}</span><div class="flex flex-col"><span class="text-secondary text-[10px] font-black uppercase leading-none">Assists</span><span class="text-slate-400 text-[10px] font-bold truncate max-w-[80px]">${leaders.topAssister && leaders.topAssister.assists > 0 ? leaders.topAssister.name : '--'}</span></div>`;
-        if (tk) tk.innerHTML = `<span class="text-3xl font-bold">${leaders.appearanceKing ? leaders.appearanceKing.appearances : 0}</span><div class="flex flex-col"><span class="text-accent text-[10px] font-black uppercase leading-none">Sessions</span><span class="text-slate-400 text-[10px] font-bold truncate max-w-[80px]">${leaders.appearanceKing && leaders.appearanceKing.appearances > 0 ? leaders.appearanceKing.name : '--'}</span></div>`;
+        if (ts) ts.innerHTML = `<span class="text-4xl font-black text-slate-900">${leaders.topScorer ? leaders.topScorer.goals : 0}</span><div class="flex flex-col"><span class="text-emerald-600 text-[10px] font-extrabold uppercase leading-none">Goals</span><span class="text-slate-500 text-xs font-bold truncate max-w-[140px] mt-0.5">${leaders.topScorer && leaders.topScorer.goals > 0 ? leaders.topScorer.name : '--'}</span></div>`;
+        if (ta) ta.innerHTML = `<span class="text-4xl font-black text-slate-900">${leaders.topAssister ? leaders.topAssister.assists : 0}</span><div class="flex flex-col"><span class="text-sky-600 text-[10px] font-extrabold uppercase leading-none">Assists</span><span class="text-slate-500 text-xs font-bold truncate max-w-[140px] mt-0.5">${leaders.topAssister && leaders.topAssister.assists > 0 ? leaders.topAssister.name : '--'}</span></div>`;
+        if (tk) tk.innerHTML = `<span class="text-4xl font-black text-slate-900">${leaders.appearanceKing ? leaders.appearanceKing.appearances : 0}</span><div class="flex flex-col"><span class="text-amber-600 text-[10px] font-extrabold uppercase leading-none">Sessions</span><span class="text-slate-500 text-xs font-bold truncate max-w-[140px] mt-0.5">${leaders.appearanceKing && leaders.appearanceKing.appearances > 0 ? leaders.appearanceKing.name : '--'}</span></div>`;
     },
 
     renderMatchList() {
         const container = document.getElementById('match-list');
         if (!container || this.sessions.length === 0) return;
-        const sorted = [...this.sessions].sort((a, b) => new Date(b.date) - new Date(a.date));
+        const sorted = [...this.sessions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8);
         container.innerHTML = sorted.map(s => {
             const isAway = (s.location || '').toLowerCase().trim() === 'away' || (s.teams[1] && s.teams[1].name.toLowerCase().includes('phase 4') && s.teams[0] && !s.teams[0].name.toLowerCase().includes('phase 4'));
             const t1 = isAway ? s.teams[1] : s.teams[0];
             const t2 = isAway ? s.teams[0] : s.teams[1];
             return `
-            <div class="glass-card p-3 rounded-2xl flex flex-col gap-3 border border-transparent hover:border-slate-700 transition-all cursor-default">
+            <div class="glass-card p-4 rounded-2xl flex flex-col gap-3 hover:border-emerald-300 transition-all cursor-default">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <div class="text-[9px] font-black text-slate-500 uppercase tracking-widest">${new Date(s.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-                        <span class="w-1.5 h-[1px] bg-slate-700"></span>
-                        <div class="text-[9px] font-black text-primary uppercase tracking-widest">${s.type === 'inhouse' ? 'in-house match' : s.type}</div>
-                        ${s.type === 'match' ? `<span class="w-1.5 h-[1px] bg-slate-700"></span><div class="text-[9px] font-black text-secondary uppercase tracking-widest">${s.location || 'home'}</div>` : ''}
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">${new Date(s.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                        <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                        <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded uppercase tracking-wider">${s.type === 'inhouse' ? 'in-house match' : s.type}</span>
+                        ${s.type === 'match' ? `<span class="text-[10px] font-extrabold text-sky-700 bg-sky-50 px-2 py-0.5 rounded uppercase tracking-wider">${s.location || 'home'}</span>` : ''}
                     </div>
                 </div>
-                <div class="flex items-center justify-between bg-slate-800/40 p-3 rounded-xl border border-slate-700/30">
-                    <div class="flex items-center gap-2 flex-1">
+                <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <div class="flex items-center gap-2 flex-1 min-w-0">
                         ${this.getTeamFlag(t1.name)}
-                        <span class="font-bold text-sm truncate">${t1.name}</span>
-                    </div>
-                    
-                    <div class="flex items-center gap-4 px-4 py-1.5 bg-slate-900 rounded-lg border border-slate-700 mx-2 shrink-0">
-                        <span class="text-xl font-black text-primary">${t1.score}</span>
-                        <span class="text-[10px] font-bold text-slate-600">vs</span>
-                        <span class="text-xl font-black text-primary">${t2.score}</span>
+                        <span class="font-bold text-sm text-slate-900 truncate">${t1.name}</span>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2 flex-1 text-right">
-                        <span class="font-bold text-sm truncate">${t2.name}</span>
+                    <div class="flex items-center gap-3 px-4 py-1.5 bg-white rounded-lg border border-slate-200 mx-2 shrink-0 shadow-sm">
+                        <span class="text-xl font-black text-emerald-600">${t1.score}</span>
+                        <span class="text-[10px] font-bold text-slate-400">vs</span>
+                        <span class="text-xl font-black text-emerald-600">${t2.score}</span>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 flex-1 text-right min-w-0">
+                        <span class="font-bold text-sm text-slate-900 truncate">${t2.name}</span>
                         ${this.getTeamFlag(t2.name)}
                     </div>
                 </div>
@@ -356,7 +400,7 @@ const State = {
     renderLeaderboard() {
         const container = document.getElementById('leaderboard');
         if (!container || !window.Analytics) return;
-        const playerStats = Analytics.getPlayerStats(this.sessions, this.players);
+        const playerStats = Analytics.getPlayerStats(this.sessions, this.players, this.adjustments);
         const sortKey = this.currentLeaderSort || 'totalPoints';
         const filterRole = (this.currentLeaderFilter || 'all').toLowerCase();
         let filtered = playerStats;
@@ -364,24 +408,36 @@ const State = {
         const sorted = [...filtered].sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0)).slice(0, 10);
 
         container.innerHTML = `
-            <div class="p-4 bg-slate-800/80 border-b border-slate-700 flex flex-col gap-4">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col gap-3 rounded-t-2xl">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-black uppercase tracking-widest text-slate-400">Rankings</span>
-                    <select onchange="State.currentLeaderFilter = this.value; State.renderLeaderboard()" class="bg-slate-900/50 border border-slate-700 rounded-lg px-2 py-1 text-[10px] font-bold text-white outline-none focus:border-primary">
-                        <option value="all">All Roles</option><option value="forward">Forwards</option><option value="midfielder">Midfielders</option><option value="defender">Defenders</option>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Rankings</span>
+                    <select onchange="State.currentLeaderFilter = this.value; State.renderLeaderboard()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500">
+                        <option value="all" ${filterRole === 'all' ? 'selected' : ''}>All Roles</option>
+                        <option value="forward" ${filterRole === 'forward' ? 'selected' : ''}>Forwards</option>
+                        <option value="midfielder" ${filterRole === 'midfielder' ? 'selected' : ''}>Midfielders</option>
+                        <option value="defender" ${filterRole === 'defender' ? 'selected' : ''}>Defenders</option>
                     </select>
                 </div>
                 <div class="flex gap-2">
-                     <button onclick="State.currentLeaderSort = 'totalPoints'; State.renderLeaderboard()" class="flex-1 py-1.5 rounded-lg text-[9px] font-black uppercase border ${sortKey === 'totalPoints' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-700 text-slate-500'}">Points</button>
-                     <button onclick="State.currentLeaderSort = 'goals'; State.renderLeaderboard()" class="flex-1 py-1.5 rounded-lg text-[9px] font-black uppercase border ${sortKey === 'goals' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-700 text-slate-500'}">Goals</button>
-                     <button onclick="State.currentLeaderSort = 'assists'; State.renderLeaderboard()" class="flex-1 py-1.5 rounded-lg text-[9px] font-black uppercase border ${sortKey === 'assists' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-700 text-slate-500'}">Assists</button>
+                     <button onclick="State.currentLeaderSort = 'totalPoints'; State.renderLeaderboard()" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase border transition-colors ${sortKey === 'totalPoints' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500 hover:text-slate-800'}">Points</button>
+                     <button onclick="State.currentLeaderSort = 'goals'; State.renderLeaderboard()" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase border transition-colors ${sortKey === 'goals' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500 hover:text-slate-800'}">Goals</button>
+                     <button onclick="State.currentLeaderSort = 'assists'; State.renderLeaderboard()" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase border transition-colors ${sortKey === 'assists' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500 hover:text-slate-800'}">Assists</button>
                 </div>
             </div>
-            <div class="divide-y divide-slate-700/30">
+            <div class="divide-y divide-slate-100">
                 ${sorted.map((p, i) => `
-                    <div class="p-4 flex items-center justify-between group hover:bg-slate-800/30 transition-all">
-                        <div class="flex items-center gap-4"><span class="text-sm font-black ${i < 3 ? 'text-primary' : 'text-slate-600'}">${i + 1}</span><div><div class="font-bold text-slate-200 text-sm">${p.name}</div><div class="text-[9px] text-slate-500 font-bold uppercase">${p.position}</div></div></div>
-                        <div class="text-right"><div class="text-base font-black text-white">${p[sortKey] || 0}</div><div class="text-[8px] text-slate-600 font-bold uppercase tracking-tighter">${sortKey === 'totalPoints' ? 'Pts' : sortKey}</div></div>
+                    <div class="px-4 py-3.5 flex items-center justify-between group hover:bg-slate-50 transition-all">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-6 text-center text-sm font-black ${i < 3 ? 'text-emerald-600' : 'text-slate-400'}">${i + 1}</span>
+                            <div>
+                                <div class="font-bold text-slate-900 text-sm">${p.name}</div>
+                                <div class="text-[10px] text-slate-500 font-semibold uppercase">${p.position}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-base font-black text-slate-900">${p[sortKey] || 0}</div>
+                            <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">${sortKey === 'totalPoints' ? 'Pts' : sortKey}</div>
+                        </div>
                     </div>`).join('')}
             </div>`;
     },
@@ -389,7 +445,7 @@ const State = {
     renderDetailedStats() {
         const container = document.getElementById('detailed-stats-grid');
         if (!container || !window.Analytics) return;
-        const playerStats = Analytics.getPlayerStats(this.sessions, this.players);
+        const playerStats = Analytics.getPlayerStats(this.sessions, this.players, this.adjustments);
         const searchQuery = (this.playerSearchQuery || '').toLowerCase();
         const filterPos = (this.playerFilterPos || 'all').toLowerCase();
         let filtered = playerStats.filter(p => {
@@ -399,15 +455,41 @@ const State = {
         });
         filtered.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
         container.innerHTML = filtered.map(p => `
-            <div class="glass-card p-6 rounded-[2rem] border border-slate-700 hover:border-primary/50 transition-all group">
-                <div class="flex justify-between items-start mb-6"><div><h4 class="text-xl font-black text-white group-hover:text-primary transition-colors">${p.name}</h4><span class="text-[10px] font-black uppercase tracking-widest text-slate-500">${p.position}</span></div><div class="text-right"><div class="text-3xl font-black text-primary">${p.totalPoints}</div><div class="text-[8px] font-black uppercase tracking-tighter text-slate-600">Total Points</div></div></div>
-                <div class="grid grid-cols-2 gap-3 mb-6">
-                    <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-700/30"><div class="text-primary font-black text-lg">${p.goals}</div><div class="text-[8px] font-black text-slate-500 uppercase">Goals ⚽</div></div>
-                    <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-700/30"><div class="text-secondary font-black text-lg">${p.assists}</div><div class="text-[8px] font-black text-slate-500 uppercase">Assists 👟</div></div>
-                    <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-700/30"><div class="text-white font-black text-lg">${p.appearances}</div><div class="text-[8px] font-black text-slate-500 uppercase">Apps 🏟️</div></div>
-                    <div class="flex gap-1.5 items-center justify-center bg-slate-900/50 p-3 rounded-2xl border border-slate-700/30"><div class="flex gap-0.5"><span class="${p.yellowCards > 0 ? 'opacity-100' : 'opacity-20'}">🟨</span><span class="${p.redCards > 0 ? 'opacity-100' : 'opacity-20'}">🟥</span></div><div class="text-[8px] font-black text-slate-500 uppercase">Cards</div></div>
+            <div class="glass-card p-6 rounded-2xl hover:border-emerald-300 transition-all group flex flex-col justify-between">
+                <div class="flex justify-between items-start mb-5">
+                    <div>
+                        <h4 class="text-lg font-extrabold text-slate-900 group-hover:text-emerald-600 transition-colors">${p.name}</h4>
+                        <span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">${p.position}</span>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-3xl font-black text-emerald-600 leading-none">${p.totalPoints}</div>
+                        <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">Total Points</div>
+                    </div>
                 </div>
-                <button onclick="openPlayerTrackerModal('${p.id}')" class="w-full py-3 bg-secondary/10 border border-secondary/30 rounded-xl text-xs font-black uppercase tracking-widest text-secondary hover:bg-secondary/20 transition-all flex items-center justify-center gap-2" title="Track Performance & Points Breakdown">TRACK 📊</button>
+                <div class="grid grid-cols-2 gap-2.5 mb-5">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                        <div class="flex items-center justify-between text-emerald-600 font-black text-lg"><span>${p.goals}</span>${Icons.goal('w-4 h-4')}</div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mt-0.5">Goals</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                        <div class="flex items-center justify-between text-sky-600 font-black text-lg"><span>${p.assists}</span>${Icons.assist('w-4 h-4')}</div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mt-0.5">Assists</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                        <div class="flex items-center justify-between text-slate-900 font-black text-lg"><span>${p.appearances}</span>${Icons.calendar('w-4 h-4 text-slate-400')}</div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mt-0.5">Apps</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 flex flex-col justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 font-bold text-xs text-slate-800 ${p.yellowCards > 0 ? 'opacity-100' : 'opacity-30'}">${Icons.cardYellow('w-3 h-4')}${p.yellowCards}</span>
+                            <span class="inline-flex items-center gap-1 font-bold text-xs text-slate-800 ${p.redCards > 0 ? 'opacity-100' : 'opacity-30'}">${Icons.cardRed('w-3 h-4')}${p.redCards}</span>
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase mt-1">Cards</div>
+                    </div>
+                </div>
+                <button onclick="openPlayerTrackerModal('${p.id}')" class="w-full py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-xs font-extrabold uppercase tracking-wider text-sky-700 hover:bg-sky-100 transition-all flex items-center justify-center gap-2" title="Track Performance & Points Breakdown">
+                    ${Icons.barChart('w-4 h-4')} Track Stats
+                </button>
             </div>`).join('');
     },
 
@@ -415,43 +497,43 @@ const State = {
         const container = document.getElementById('session-list');
         if (!container) return;
         if (this.sessions.length === 0) {
-            container.innerHTML = `<div class="glass-card p-12 rounded-2xl flex flex-col items-center justify-center text-center opacity-50"><p class="text-slate-400 italic">No sessions recorded yet.</p></div>`;
+            container.innerHTML = `<div class="glass-card p-12 rounded-2xl flex flex-col items-center justify-center text-center"><p class="text-slate-500 italic">No sessions recorded yet.</p></div>`;
             return;
         }
         const sorted = [...this.sessions].sort((a, b) => new Date(b.date) - new Date(a.date));
-        container.innerHTML = `<div class="space-y-3 text-slate-50">${sorted.map(s => {
+        container.innerHTML = `<div class="space-y-3">${sorted.map(s => {
             const isAway = (s.location || '').toLowerCase().trim() === 'away' || (s.teams[1] && s.teams[1].name.toLowerCase().includes('phase 4') && s.teams[0] && !s.teams[0].name.toLowerCase().includes('phase 4'));
             const t1 = isAway ? s.teams[1] : s.teams[0];
             const t2 = isAway ? s.teams[0] : s.teams[1];
             return `
-            <div class="glass-card p-3 rounded-2xl flex flex-col gap-3 border border-slate-800 hover:border-slate-700 transition-all group">
+            <div class="glass-card p-4 rounded-2xl flex flex-col gap-3 hover:border-emerald-300 transition-all group">
                 <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="text-[9px] font-black text-slate-500 uppercase tracking-widest">${new Date(s.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-                        <span class="w-1.5 h-[1px] bg-slate-700"></span>
-                        <div class="text-[9px] font-black text-primary uppercase tracking-widest">${s.type === 'inhouse' ? 'in-house' : s.type}</div>
-                        ${s.type === 'match' ? `<span class="w-1.5 h-[1px] bg-slate-700"></span><div class="text-[9px] font-black text-secondary uppercase tracking-widest">${s.location || 'home'}</div>` : ''}
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">${new Date(s.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                        <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">${s.type === 'inhouse' ? 'in-house' : s.type}</span>
+                        ${s.type === 'match' ? `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider">${s.location || 'home'}</span>` : ''}
                     </div>
                     <div class="flex items-center gap-1">
-                        <button onclick="editSession('${s.id}')" class="text-slate-500 hover:text-primary p-2 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>
-                        <button onclick="deleteSession('${s.id}')" class="text-slate-600 hover:text-red-500 p-2 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                        <button onclick="editSession('${s.id}')" class="text-slate-400 hover:text-emerald-600 p-2 rounded-lg hover:bg-emerald-50 transition-colors" title="Edit Session">${Icons.edit('w-4 h-4')}</button>
+                        <button onclick="deleteSession('${s.id}')" class="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition-colors" title="Delete Session">${Icons.trash('w-4 h-4')}</button>
                     </div>
                 </div>
-                
-                <div class="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-700/50">
+
+                <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                     <div class="flex-1 flex items-center gap-2 truncate">
                         ${this.getTeamFlag(t1.name)}
-                        <span class="font-bold text-sm truncate uppercase tracking-tight">${t1.name}</span>
+                        <span class="font-bold text-sm text-slate-900 truncate uppercase tracking-tight">${t1.name}</span>
                     </div>
-                    
-                    <div class="flex items-center gap-3 px-3 py-1 bg-slate-900 rounded-lg border border-slate-700 shrink-0 shadow-inner mx-2">
-                        <span class="text-xl font-black text-primary">${t1.score}</span>
-                        <span class="text-[9px] font-bold text-slate-600">VS</span>
-                        <span class="text-xl font-black text-primary">${t2.score}</span>
+
+                    <div class="flex items-center gap-3 px-4 py-1 bg-white rounded-lg border border-slate-200 shrink-0 shadow-sm mx-2">
+                        <span class="text-xl font-black text-emerald-600">${t1.score}</span>
+                        <span class="text-[10px] font-bold text-slate-400">VS</span>
+                        <span class="text-xl font-black text-emerald-600">${t2.score}</span>
                     </div>
 
                     <div class="flex-1 flex items-center justify-end gap-2 text-right truncate">
-                        <span class="font-bold text-sm truncate uppercase tracking-tight">${t2.name}</span>
+                        <span class="font-bold text-sm text-slate-900 truncate uppercase tracking-tight">${t2.name}</span>
                         ${this.getTeamFlag(t2.name)}
                     </div>
                 </div>
@@ -465,31 +547,52 @@ function switchTab(tab) {
     State.currentTab = tab;
     const title = document.getElementById('tab-title');
     if (!title) return;
-    document.querySelectorAll('aside button, .space-y-4 button').forEach(btn => {
+    const addSessionBtn = document.getElementById('add-session-btn');
+    if (addSessionBtn) {
+        addSessionBtn.classList.toggle('hidden', tab !== 'sessions');
+    }
+    document.querySelectorAll('#admin-sidebar button, .space-y-4 button').forEach(btn => {
         if (btn.getAttribute('onclick')?.includes(`'${tab}'`)) {
-            btn.classList.add('border-primary'); btn.classList.remove('border-slate-700');
-            btn.querySelector('span')?.classList.remove('text-slate-400');
+            btn.classList.add('border-emerald-500', 'bg-emerald-50/70');
+            btn.classList.remove('border-slate-200', 'border-slate-700');
+            btn.querySelector('span')?.classList.remove('text-slate-500', 'text-slate-400');
+            btn.querySelector('span')?.classList.add('text-slate-900');
         } else {
-            btn.classList.remove('border-primary', 'border-secondary', 'border-accent');
-            btn.classList.add('border-slate-700');
-            btn.querySelector('span')?.classList.add('text-slate-400');
+            btn.classList.remove('border-emerald-500', 'border-primary', 'border-secondary', 'border-accent', 'bg-emerald-50/70');
+            btn.classList.add('border-slate-200');
+            btn.querySelector('span')?.classList.add('text-slate-500');
+            btn.querySelector('span')?.classList.remove('text-slate-900');
         }
     });
+    const sessionList = document.getElementById('session-list');
     if (tab === 'sessions') { title.innerText = 'Session Management'; State.renderAdminSessions(); }
     else if (tab === 'players') { title.innerText = 'Squad Management'; renderPlayerManagement(); }
     else if (tab === 'analytics') { title.innerText = 'Deep Analytics'; renderDeepAnalytics(); }
+    else if (tab === 'awards') { title.innerText = 'December Awards'; renderAdminAwards(sessionList, State); }
+    else if (tab === 'manual') { title.innerText = 'Individual Contributions'; renderManualEntries(sessionList, State); }
+    else if (tab === 'summary') { title.innerText = 'Final Summary Data'; State.renderSummaryView(); }
+    else if (tab === 'breakdown') { title.innerText = 'Yearly Breakdown'; State.renderBreakdownView(); }
 }
 
 function renderPlayerManagement() {
     const container = document.getElementById('session-list');
     container.innerHTML = `
         <div class="glass-card p-6 rounded-2xl">
-            <div class="flex justify-between items-center mb-6"><h3 class="font-bold">Active Players</h3><button class="btn-secondary text-xs" onclick="showAddPlayerModal()">+ Add Player</button></div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-extrabold text-slate-900">Active Players (${State.players.length})</h3>
+                <button class="btn-primary text-xs px-4 py-2" onclick="showAddPlayerModal()">${Icons.plus('w-3.5 h-3.5')} Add Player</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 ${State.players.map(p => `
-                    <div class="p-4 bg-slate-800 rounded-xl flex items-center justify-between group hover:ring-1 hover:ring-primary/30 transition-all">
-                        <div><div class="font-bold text-slate-100">${p.name}</div><div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">${p.position}</div></div>
-                        <div class="flex items-center gap-2"><button onclick="editPlayer('${p.id}')" class="text-slate-500 hover:text-primary p-2 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button><button onclick="deletePlayer('${p.id}')" class="text-slate-500 hover:text-red-400 p-2 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button></div>
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between group hover:border-emerald-300 transition-all">
+                        <div>
+                            <div class="font-bold text-slate-900">${p.name}</div>
+                            <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">${p.position}</div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="editPlayer('${p.id}')" class="text-slate-400 hover:text-emerald-600 p-2 rounded-lg hover:bg-emerald-50 transition-colors" title="Edit Player">${Icons.edit('w-4 h-4')}</button>
+                            <button onclick="deletePlayer('${p.id}')" class="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition-colors" title="Delete Player">${Icons.trash('w-4 h-4')}</button>
+                        </div>
                     </div>`).join('')}
             </div>
         </div>`;
@@ -548,37 +651,43 @@ window.renderSessionModal = function () {
     const isTraining = currentDraft.type === 'training';
 
     overlay.innerHTML = `
-        <div id="session-modal-content" class="bg-slate-900 border border-slate-700 w-full max-w-6xl max-h-[95vh] overflow-y-auto rounded-[2rem] p-6 md:p-10 shadow-2xl ${isUpdate ? '' : 'animate-in fade-in zoom-in duration-300'}">
-            <div class="flex justify-between items-center mb-10"><div><h2 class="text-3xl font-black uppercase tracking-tight text-white">Entry <span class="text-primary">Console</span></h2><p class="text-slate-500 text-sm font-medium mt-1">Record session details</p></div><button onclick="closeModal()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-all">✕</button></div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                <div class="space-y-4">
+        <div id="session-modal-content" class="bg-white border border-slate-200 w-full max-w-6xl max-h-[95vh] overflow-y-auto rounded-3xl p-6 md:p-10 shadow-2xl ${isUpdate ? '' : 'animate-in fade-in zoom-in duration-300'} custom-scrollbar">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900">Entry <span class="text-emerald-600">Console</span></h2>
+                    <p class="text-slate-500 text-sm font-medium mt-1">Record session details</p>
+                </div>
+                <button onclick="closeModal()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-all">${Icons.close('w-5 h-5')}</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="space-y-2.5">
                     <label class="block text-xs font-bold text-slate-500 uppercase">Session Type</label>
                     <div class="flex gap-2">
-                        <button onclick="switchSessionType('match')" class="flex-1 py-3 rounded-xl border-2 ${currentDraft.type === 'match' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-800 text-slate-500'} font-bold">MATCH</button>
-                        <button onclick="switchSessionType('inhouse')" class="flex-1 py-3 rounded-xl border-2 ${currentDraft.type === 'inhouse' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-800 text-slate-500'} font-bold">IN-HOUSE</button>
-                        <button onclick="switchSessionType('training')" class="flex-1 py-3 rounded-xl border-2 ${currentDraft.type === 'training' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-800 text-slate-500'} font-bold">TRAINING</button>
+                        <button onclick="switchSessionType('match')" class="flex-1 py-3 rounded-xl border-2 text-xs font-extrabold transition-colors ${currentDraft.type === 'match' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}">MATCH</button>
+                        <button onclick="switchSessionType('inhouse')" class="flex-1 py-3 rounded-xl border-2 text-xs font-extrabold transition-colors ${currentDraft.type === 'inhouse' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}">IN-HOUSE</button>
+                        <button onclick="switchSessionType('training')" class="flex-1 py-3 rounded-xl border-2 text-xs font-extrabold transition-colors ${currentDraft.type === 'training' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}">TRAINING</button>
                     </div>
                 </div>
-                <div class="space-y-4">
+                <div class="space-y-2.5">
                     <label class="block text-xs font-bold text-slate-500 uppercase">Date</label>
-                    <input type="date" value="${currentDraft.date}" onchange="currentDraft.date=this.value" class="w-full bg-slate-800 border-2 border-slate-700 rounded-xl p-3 text-white font-bold">
+                    <input type="date" value="${currentDraft.date}" onchange="currentDraft.date=this.value" class="w-full bg-white border-2 border-slate-200 rounded-xl p-2.5 text-slate-900 font-bold outline-none focus:border-emerald-500">
                 </div>
             </div>
 
             ${isMatch ? `
-            <div class="mb-8 space-y-4">
+            <div class="mb-8 space-y-2.5">
                 <label class="block text-xs font-bold text-slate-500 uppercase">Match Location</label>
                 <div class="flex gap-2">
-                    <button onclick="currentDraft.location='home'; renderSessionModal()" class="flex-1 py-3 rounded-xl border-2 ${currentDraft.location === 'home' ? 'border-secondary bg-secondary/10 text-secondary' : 'border-slate-800 text-slate-500'} font-bold">HOME GAME 🏠</button>
-                    <button onclick="currentDraft.location='away'; renderSessionModal()" class="flex-1 py-3 rounded-xl border-2 ${currentDraft.location === 'away' ? 'border-secondary bg-secondary/10 text-secondary' : 'border-slate-800 text-slate-500'} font-bold">AWAY GAME 🚌</button>
+                    <button onclick="currentDraft.location='home'; renderSessionModal()" class="flex-1 py-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-2 ${currentDraft.location === 'home' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 bg-white text-slate-500'}">${Icons.home('w-4 h-4')} HOME GAME</button>
+                    <button onclick="currentDraft.location='away'; renderSessionModal()" class="flex-1 py-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-2 ${currentDraft.location === 'away' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 bg-white text-slate-500'}">${Icons.away('w-4 h-4')} AWAY GAME</button>
                 </div>
             </div>
             ` : ''}
 
-            ${!isMatch && !isInHouse ? `<div class="mb-8 space-y-4"><label class="block text-xs font-bold text-slate-500 uppercase tracking-widest">Training Lead Coach</label><input type="text" placeholder="Enter Coach Name" value="${currentDraft.coach}" onchange="currentDraft.coach=this.value" class="w-full bg-slate-800 border-2 border-slate-700 rounded-xl p-3 text-white font-bold focus:border-primary outline-none transition-colors"></div>` : ''}
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            ${!isMatch && !isInHouse ? `<div class="mb-8 space-y-2.5"><label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Training Lead Coach</label><input type="text" placeholder="Enter Coach Name" value="${currentDraft.coach}" onchange="currentDraft.coach=this.value" class="w-full bg-white border-2 border-slate-200 rounded-xl p-3 text-slate-900 font-bold focus:border-emerald-500 outline-none transition-colors"></div>` : ''}
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 ${isMatch ? `
                     ${renderTeamDraft(0, 'Phase 4 FC', 'Our Team')}
                     ${renderOpponentDraft(1)}
@@ -588,7 +697,7 @@ window.renderSessionModal = function () {
                 `}
             </div>
 
-            <div class="mt-12 flex justify-end gap-4"><button onclick="closeModal()" class="btn-secondary">Cancel</button><button onclick="saveSession()" class="btn-primary px-12">Submit Data</button></div>
+            <div class="mt-10 flex justify-end gap-3"><button onclick="closeModal()" class="btn-secondary">Cancel</button><button onclick="saveSession()" class="btn-primary px-10">Submit Data</button></div>
         </div>`;
 }
 
@@ -621,87 +730,81 @@ function renderTeamDraft(teamIndex, defaultName, label) {
     const isAutoScore = currentDraft.type === 'training' || currentDraft.type === 'inhouse' || teamIndex === 0;
 
     return `
-        <div class="glass-card p-4 rounded-xl border border-slate-700 h-full">
-            <div class="mb-4 flex justify-between items-center gap-4">
+        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 h-full">
+            <div class="mb-4 flex justify-between items-center gap-3">
                 <div class="flex-1">
                      <span class="block text-[10px] font-bold text-slate-500 uppercase mb-1">${label || 'Team Name'}</span>
-                     <input type="text" value="${team.name}" onchange="currentDraft.teams[${teamIndex}].name=this.value" class="w-full bg-transparent text-lg font-bold text-white border-b border-transparent focus:border-primary outline-none" placeholder="Team Name">
+                     <input type="text" value="${team.name}" onchange="currentDraft.teams[${teamIndex}].name=this.value" class="w-full bg-transparent text-lg font-extrabold text-slate-900 border-b border-slate-200 focus:border-emerald-500 outline-none" placeholder="Team Name">
                 </div>
                 <div class="flex-1">
                       <span class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Coach</span>
-                      <input type="text" value="${team.coach || ''}" onchange="currentDraft.teams[${teamIndex}].coach=this.value" class="w-full bg-transparent text-xs font-bold text-slate-300 border-b border-transparent focus:border-primary outline-none" placeholder="Coach Name">
+                      <input type="text" value="${team.coach || ''}" onchange="currentDraft.teams[${teamIndex}].coach=this.value" class="w-full bg-transparent text-xs font-bold text-slate-700 border-b border-slate-200 focus:border-emerald-500 outline-none" placeholder="Coach Name">
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-slate-500 uppercase mb-1 text-center">Score</span>
-                    <input type="number" value="${team.score}" ${isAutoScore ? 'readonly' : 'onchange="currentDraft.teams[${teamIndex}].score=parseInt(this.value)"'} class="w-16 bg-slate-800 p-2 rounded-lg text-center font-black text-lg border border-slate-700 focus:border-primary outline-none ${isAutoScore ? 'opacity-75 cursor-not-allowed' : ''}">
+                    <input type="number" value="${team.score}" ${isAutoScore ? 'readonly' : `onchange="currentDraft.teams[${teamIndex}].score=parseInt(this.value)"`} class="w-16 bg-white p-2 rounded-xl text-center font-black text-lg text-slate-900 border border-slate-300 focus:border-emerald-500 outline-none ${isAutoScore ? 'bg-slate-100 cursor-not-allowed' : ''}">
                 </div>
             </div>
-            
-            <div class="space-y-4">
-                <div class="bg-slate-800/50 p-3 rounded-xl border border-slate-700/50">
+
+            <div class="space-y-3">
+                <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                     <div class="flex gap-2">
-                        <select id="player-select-${teamIndex}" class="flex-1 bg-slate-900 rounded-lg p-2 text-xs text-white border border-slate-700 outline-none focus:border-primary">
+                        <select id="player-select-${teamIndex}" class="flex-1 bg-slate-50 rounded-lg p-2 text-xs font-semibold text-slate-900 border border-slate-200 outline-none focus:border-emerald-500">
                             <option value="">Select Player...</option>
                             ${State.players.map(p => `<option value="${p.name}">${p.name}</option>`).join('')}
                         </select>
-                        <button onclick="addPlayerToTeam(${teamIndex})" class="bg-primary text-dark px-3 rounded-lg font-bold hover:bg-emerald-400 transition-colors text-xs">+</button>
+                        <button onclick="addPlayerToTeam(${teamIndex})" class="bg-emerald-600 text-white px-3.5 rounded-lg font-bold hover:bg-emerald-700 transition-colors text-xs">+</button>
                     </div>
                 </div>
 
-                <div class="space-y-1 max-h-[400px] overflow-y-auto pr-1">
-                    ${team.players.length === 0 ? `<div class="text-center py-8 text-slate-600 italic text-sm">No players added yet</div>` : ''}
+                <div class="space-y-1.5 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
+                    ${team.players.length === 0 ? `<div class="text-center py-8 text-slate-400 italic text-sm">No players added yet</div>` : ''}
                     ${team.players.map((p, idx) => `
-                    <div class="bg-slate-800 p-2 rounded-lg border border-slate-700/50 flex items-center justify-between gap-2 group hover:border-slate-600 transition-all">
-                        <div class="flex items-center gap-2 min-w-0">
-                             <button onclick="removePlayerFromTeam(${teamIndex}, ${idx})" class="text-slate-500 hover:text-red-400 font-bold px-1 text-xs">×</button>
-                             <div class="font-bold text-xs text-white truncate max-w-[80px]" title="${p.name}">${p.name}</div>
+                    <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 hover:border-slate-300 transition-all">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                             <button onclick="removePlayerFromTeam(${teamIndex}, ${idx})" class="text-slate-400 hover:text-red-500 font-bold px-1 text-xs">×</button>
+                             <div class="font-bold text-xs text-slate-900 truncate max-w-[85px]" title="${p.name}">${p.name}</div>
                         </div>
-                        
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <!-- Role -->
-                            <select onchange="updatePlayerStat(${teamIndex}, ${idx}, 'role', this.value)" class="bg-slate-900 text-[9px] p-1 rounded border border-slate-700 text-slate-400 outline-none uppercase font-bold w-12">
+
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <select onchange="updatePlayerStat(${teamIndex}, ${idx}, 'role', this.value)" class="bg-slate-50 text-[10px] p-1 rounded-md border border-slate-200 text-slate-700 outline-none uppercase font-bold w-14">
                                 <option value="starter" ${p.role === 'starter' ? 'selected' : ''}>Start</option>
                                 <option value="sub" ${p.role === 'sub' ? 'selected' : ''}>Sub</option>
                                 <option value="swap" ${p.role === 'swap' ? 'selected' : ''}>Swap</option>
                             </select>
 
-                            <!-- Captain -->
-                            <button onclick="toggleCaptain(${teamIndex}, ${idx})" class="w-6 h-6 rounded flex items-center justify-center border ${p.isCaptain ? 'bg-accent border-accent text-white' : 'border-slate-800 text-slate-500 hover:border-accent'} transition-all" title="Set as Captain">
+                            <button onclick="toggleCaptain(${teamIndex}, ${idx})" class="w-6 h-6 rounded-md flex items-center justify-center border ${p.isCaptain ? 'bg-amber-500 border-amber-500 text-white' : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-amber-400'} transition-all" title="Set as Captain">
                                 <span class="text-[10px] font-black">C</span>
                             </button>
 
-                            <!-- Goals -->
-                            <div class="flex items-center bg-slate-900 rounded border border-slate-700">
-                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'goals', Math.max(0, ${(p.goals || 0) - 1}));" class="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-l transition-colors font-bold text-xs">-</button>
-                                <span class="w-5 text-center text-xs font-black text-primary" title="Goals">${p.goals || 0}</span>
-                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'goals', ${(p.goals || 0) + 1});" class="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-r transition-colors font-bold text-xs">+</button>
-                            </div>
-                            
-                            <!-- Assists -->
-                            <div class="flex items-center bg-slate-900 rounded border border-slate-700">
-                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'assists', Math.max(0, ${(p.assists || 0) - 1}));" class="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-l transition-colors font-bold text-xs">-</button>
-                                <span class="w-5 text-center text-xs font-black text-secondary" title="Assists">${p.assists || 0}</span>
-                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'assists', ${(p.assists || 0) + 1});" class="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-r transition-colors font-bold text-xs">+</button>
+                            <div class="flex items-center bg-slate-50 rounded-md border border-slate-200">
+                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'goals', Math.max(0, ${(p.goals || 0) - 1}));" class="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-l transition-colors font-bold text-xs">-</button>
+                                <span class="w-5 text-center text-xs font-black text-emerald-600" title="Goals">${p.goals || 0}</span>
+                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'goals', ${(p.goals || 0) + 1});" class="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-r transition-colors font-bold text-xs">+</button>
                             </div>
 
-                            <!-- Cards -->
+                            <div class="flex items-center bg-slate-50 rounded-md border border-slate-200">
+                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'assists', Math.max(0, ${(p.assists || 0) - 1}));" class="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-l transition-colors font-bold text-xs">-</button>
+                                <span class="w-5 text-center text-xs font-black text-sky-600" title="Assists">${p.assists || 0}</span>
+                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'assists', ${(p.assists || 0) + 1});" class="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-r transition-colors font-bold text-xs">+</button>
+                            </div>
+
                             <div class="flex items-center gap-1">
                                 <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'yellow', ${(p.yellow || 0) + 1 > 2 ? 0 : (p.yellow || 0) + 1});" 
-                                    class="w-5 h-5 flex items-center justify-center rounded border ${p.yellow > 0 ? 'bg-yellow-500 border-yellow-400' : 'bg-slate-900 border-slate-700 hover:border-yellow-500/50'} transition-all relative" title="Yellow Card">
-                                    <span class="text-[9px] font-black ${p.yellow > 0 ? 'text-black' : 'text-slate-500'}">Y</span>
-                                    ${p.yellow > 1 ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full text-[7px] flex items-center justify-center text-white font-bold border border-slate-900">2</span>' : ''}
+                                    class="w-5 h-5 flex items-center justify-center rounded border ${p.yellow > 0 ? 'bg-yellow-400 border-yellow-500 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-yellow-400'} transition-all relative" title="Yellow Card">
+                                    <span class="text-[9px] font-black">Y</span>
+                                    ${p.yellow > 1 ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full text-[7px] flex items-center justify-center text-white font-bold">2</span>' : ''}
                                 </button>
                                 <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'red', ${(p.red || 0) === 1 ? 0 : 1});" 
-                                    class="w-5 h-5 flex items-center justify-center rounded border ${p.red > 0 ? 'bg-red-600 border-red-500' : 'bg-slate-900 border-slate-700 hover:border-red-500/50'} transition-all" title="Red Card">
-                                    <span class="text-[9px] font-black ${p.red > 0 ? 'text-white' : 'text-slate-500'}">R</span>
+                                    class="w-5 h-5 flex items-center justify-center rounded border ${p.red > 0 ? 'bg-red-600 border-red-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-red-400'} transition-all" title="Red Card">
+                                    <span class="text-[9px] font-black">R</span>
                                 </button>
                             </div>
 
-                             <!-- Own Goals -->
-                            <div class="flex items-center bg-slate-900 rounded border border-slate-700">
-                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'ownGoals', Math.max(0, ${(p.ownGoals || 0) - 1}));" class="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-l transition-colors font-bold text-xs">-</button>
-                                <span class="w-5 text-center text-xs font-black text-red-400" title="Own Goals">${p.ownGoals || 0}</span>
-                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'ownGoals', ${(p.ownGoals || 0) + 1});" class="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-r transition-colors font-bold text-xs">+</button>
+                            <div class="flex items-center bg-slate-50 rounded-md border border-slate-200">
+                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'ownGoals', Math.max(0, ${(p.ownGoals || 0) - 1}));" class="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-l transition-colors font-bold text-xs">-</button>
+                                <span class="w-5 text-center text-xs font-black text-red-500" title="Own Goals">${p.ownGoals || 0}</span>
+                                <button onclick="updatePlayerStat(${teamIndex}, ${idx}, 'ownGoals', ${(p.ownGoals || 0) + 1});" class="w-5 h-5 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-r transition-colors font-bold text-xs">+</button>
                             </div>
                         </div>
                     </div>`).join('')}
@@ -713,15 +816,15 @@ function renderTeamDraft(teamIndex, defaultName, label) {
 function renderOpponentDraft(teamIndex) {
     const team = currentDraft.teams[teamIndex];
     return `
-        <div class="glass-card p-6 rounded-2xl border border-slate-700 h-full flex flex-col">
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 h-full flex flex-col">
             <div class="mb-auto">
                 <span class="block text-xs font-bold text-slate-500 uppercase mb-2">Opponent</span>
-                <input type="text" placeholder="Opponent Name" value="${team.name === 'Opponent' ? '' : team.name}" onchange="currentDraft.teams[${teamIndex}].name=this.value" class="w-full bg-slate-800 text-xl font-bold text-white p-4 rounded-xl border border-slate-700 focus:border-red-500 outline-none mb-6">
-                
+                <input type="text" placeholder="Opponent Name" value="${team.name === 'Opponent' ? '' : team.name}" onchange="currentDraft.teams[${teamIndex}].name=this.value" class="w-full bg-white text-xl font-bold text-slate-900 p-4 rounded-xl border border-slate-300 focus:border-red-500 outline-none mb-6">
+
                 <span class="block text-xs font-bold text-slate-500 uppercase mb-2">Opponent Score</span>
-                <input type="number" value="${team.score}" onchange="currentDraft.teams[${teamIndex}].score=parseInt(this.value)" class="w-full bg-slate-800 p-8 rounded-xl text-center font-black text-6xl border border-slate-700 focus:border-red-500 outline-none text-red-500">
+                <input type="number" value="${team.score}" onchange="currentDraft.teams[${teamIndex}].score=parseInt(this.value)" class="w-full bg-white p-8 rounded-xl text-center font-black text-6xl border border-slate-300 focus:border-red-500 outline-none text-red-600">
             </div>
-            <div class="mt-8 p-4 bg-slate-800/50 rounded-xl text-center">
+            <div class="mt-8 p-4 bg-white rounded-xl border border-slate-200 text-center">
                 <p class="text-xs text-slate-500">Opponent squad tracking is not enabled.</p>
             </div>
         </div>`;
@@ -762,7 +865,7 @@ window.removePlayerFromTeam = function (teamIndex, idx) {
 // window.updatePlayerStat is defined above
 window.openPlayerTrackerModal = function (playerId) {
     if (!window.Analytics) return;
-    const p = Analytics.getPlayerStats(State.sessions, State.players).find(x => x.id === playerId);
+    const p = Analytics.getPlayerStats(State.sessions, State.players, State.adjustments).find(x => x.id === playerId);
     if (!p) return;
 
     const year = new Date().getFullYear();
@@ -798,7 +901,7 @@ window.openPlayerTrackerModal = function (playerId) {
                     isSub = match.role === 'sub';
                 }
             }
-            const dotColor = didAttend ? (isSub ? 'bg-secondary/40 shadow-[0_0_8px_rgba(14,165,233,0.3)]' : 'bg-secondary shadow-[0_0_8px_rgba(14,165,233,0.5)]') : 'bg-slate-800';
+            const dotColor = didAttend ? (isSub ? 'bg-sky-300' : 'bg-sky-600') : 'bg-slate-200';
             return '<div class="w-4 h-4 rounded-sm flex-shrink-0 ' + dotColor + '" title="' + dateStr + (didAttend ? (isSub ? ' - Sub' : ' - Started') : '') + '"></div>';
         }).join('')}
                 </div>
@@ -810,55 +913,126 @@ window.openPlayerTrackerModal = function (playerId) {
     if (!overlay) {
         overlay = document.createElement('div');
         overlay.id = 'modal-overlay';
-        overlay.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4';
+        overlay.className = 'fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4';
         document.body.appendChild(overlay);
     }
     overlay.classList.remove('hidden');
 
+    const playerSessions = State.sessions.filter(s =>
+        s.teams.some(t => t.players.some(playerInTeam => playerInTeam.name === p.name))
+    ).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const historyHTML = playerSessions.map(s => {
+        const team = s.teams.find(t => t.players.some(playerInTeam => playerInTeam.name === p.name));
+        const opponent = s.teams.find(t => t.name !== team.name) || { name: 'Opponent', score: 0 };
+        const pData = team.players.find(playerInTeam => playerInTeam.name === p.name);
+
+        const isWin = team.score > opponent.score;
+        const isDraw = team.score === opponent.score;
+
+        const badge = isWin ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                      isDraw ? 'bg-slate-100 text-slate-600 border-slate-200' :
+                      'bg-red-50 text-red-600 border-red-200';
+        const badgeText = isWin ? 'WIN' : isDraw ? 'DRAW' : 'LOSS';
+
+        return `
+            <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200 mb-2 hover:bg-white transition-all">
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                    <div class="text-[11px] font-bold text-slate-500 w-12 shrink-0">${new Date(s.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</div>
+                    <div class="flex items-center gap-2 flex-1 truncate">
+                        <span class="text-xs font-bold text-slate-800 truncate max-w-[80px]">${team.name}</span>
+                        <span class="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-black text-emerald-600 shrink-0">${team.score} - ${opponent.score}</span>
+                        <span class="text-xs font-semibold text-slate-500 truncate max-w-[80px]">${opponent.name}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    ${(pData.goals > 0) ? `<div class="flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-emerald-700">${Icons.goal('w-3 h-3')}<span class="text-[11px] font-black">${pData.goals}</span></div>` : ''}
+                    <div class="px-2 py-0.5 rounded border text-[9px] font-extrabold uppercase tracking-wider ${badge}">${badgeText}</div>
+                </div>
+            </div>`;
+    }).join('');
+
     overlay.innerHTML = `
-        <div id="session-modal-content" class="bg-slate-900 border border-slate-700 w-full max-w-4xl max-h-[95vh] overflow-y-auto rounded-[2rem] p-6 md:p-10 shadow-2xl animate-in fade-in zoom-in duration-300">
+        <div id="session-modal-content" class="bg-white border border-slate-200 w-full max-w-4xl max-h-[95vh] overflow-y-auto rounded-3xl p-6 md:p-10 shadow-2xl animate-in fade-in zoom-in duration-300 custom-scrollbar">
             <div class="flex justify-between items-center mb-8">
                 <div>
-                    <h2 class="text-3xl font-black uppercase tracking-tight text-white">${p.name}</h2>
+                    <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900">${p.name}</h2>
                     <p class="text-slate-500 text-sm font-medium mt-1">${p.position} • Performance Tracker</p>
                 </div>
-                <button onclick="closeModal()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-all">✕</button>
-            </div>
-            
-            <div class="mb-8">
-                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Availability Horizon (${year})</h3>
-                <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50">
-                    <p class="text-[10px] text-slate-500 mb-4">Saturdays tracked across the year. <span class="text-secondary font-bold">Dark Blue</span> implies started. <span class="text-secondary/60 font-bold">Light Blue</span> implies substituted.</p>
-                    ${calendarHTML}
-                </div>
+                <button onclick="closeModal()" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-all">${Icons.close('w-5 h-5')}</button>
             </div>
 
-            <div>
-                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Points Breakdown Logic</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="bg-slate-800 p-4 rounded-xl flex justify-between items-center border border-slate-700">
-                        <span class="text-slate-400 text-sm font-bold">Attendance Base <br><span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Start (${p.starts}) · Sub (${p.subs})</span></span>
-                        <span class="text-white font-black text-xl">${p.breakdown.attendance}</span>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-8">
+                    <div>
+                        <h3 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">Availability Horizon (${year})</h3>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <p class="text-[11px] text-slate-500 mb-4">Saturdays tracked across the year. <span class="text-sky-600 font-bold">Dark Blue</span> implies started. <span class="text-sky-400 font-bold">Light Blue</span> implies substituted.</p>
+                            ${calendarHTML}
+                        </div>
                     </div>
-                    <div class="bg-slate-800 p-4 rounded-xl flex justify-between items-center border border-slate-700">
-                        <span class="text-slate-400 text-sm font-bold">Goals <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">(${p.goals})</span></span>
-                        <span class="text-primary font-black text-xl">+${p.breakdown.goals}</span>
+
+                    <div>
+                        <h3 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">Recent Session History</h3>
+                        <div class="max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                            ${historyHTML || '<p class="text-slate-400 italic text-sm">No match history recorded.</p>'}
+                        </div>
                     </div>
-                    <div class="bg-slate-800 p-4 rounded-xl flex justify-between items-center border border-slate-700">
-                        <span class="text-slate-400 text-sm font-bold">Assists <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">(${p.assists})</span></span>
-                        <span class="text-secondary font-black text-xl">+${p.breakdown.assists}</span>
-                    </div>
-                    <div class="bg-slate-800 p-4 rounded-xl flex justify-between items-center border border-slate-700">
-                        <span class="text-slate-400 text-sm font-bold">Clean Sheets <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">(${p.cleanSheets || 0})</span></span>
-                        <span class="text-white font-black text-xl">+${p.breakdown.cleanSheets}</span>
-                    </div>
-                    <div class="bg-slate-800 p-4 rounded-xl flex justify-between items-center border border-slate-700">
-                        <span class="text-slate-400 text-sm font-bold">Card Deductions <br><span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Yel (${p.yellowCards || 0}) · Red (${p.redCards || 0})</span></span>
-                        <span class="text-red-400 font-black text-xl">${p.breakdown.deductions}</span>
-                    </div>
-                    <div class="bg-primary/10 p-4 rounded-xl flex justify-between items-center border border-primary/20">
-                        <span class="text-primary text-sm font-bold uppercase tracking-widest">Total Earned</span>
-                        <span class="text-primary font-black text-2xl">${p.totalPoints}</span>
+                </div>
+
+                <div class="space-y-3">
+                    <h3 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">Points Breakdown</h3>
+                    <div class="space-y-2.5">
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <div class="flex flex-col gap-1.5">
+                                <span class="text-slate-600 text-[11px] font-extrabold uppercase tracking-tight">Attendance</span>
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase">Starts: ${p.starts}</span>
+                                    <span class="bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase">Subs: ${p.subs}</span>
+                                    <span class="bg-orange-50 text-orange-700 border border-orange-200 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase">Swaps: ${p.swaps || 0}</span>
+                                </div>
+                            </div>
+                            <span class="text-slate-900 font-black text-xl">${p.breakdown.attendance}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <span class="text-slate-600 text-[11px] font-bold uppercase tracking-tight">Goals (${p.goals})</span>
+                            <span class="text-emerald-600 font-black text-xl">+${p.breakdown.goals}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <span class="text-slate-600 text-[11px] font-bold uppercase tracking-tight">Assists (${p.assists})</span>
+                            <span class="text-sky-600 font-black text-xl">+${p.breakdown.assists}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <span class="text-slate-600 text-[11px] font-bold uppercase tracking-tight">Clean Sheets (${p.cleanSheets || 0})</span>
+                            <span class="text-blue-600 font-black text-xl">+${p.breakdown.cleanSheets}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <span class="text-slate-600 text-[11px] font-bold uppercase tracking-tight">Win Bonus</span>
+                            <span class="text-amber-600 font-black text-xl">+${p.breakdown.winBonus}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <div class="flex flex-col gap-1.5">
+                                <span class="text-slate-600 text-[11px] font-extrabold uppercase tracking-tight">Cards</span>
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase">Yellow: ${p.yellowCards}</span>
+                                    <span class="bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase">Red: ${p.redCards}</span>
+                                </div>
+                            </div>
+                            <span class="text-red-600 font-black text-xl">${p.breakdown.cardDeductions}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <span class="text-slate-600 text-[11px] font-bold uppercase tracking-tight">Own Goals (${p.ownGoals || 0})</span>
+                            <span class="text-red-600 font-black text-xl">${p.breakdown.ownGoalDeduction}</span>
+                        </div>
+                        ${p.breakdown.manualBonus ? `
+                        <div class="bg-slate-50 p-3.5 rounded-xl flex justify-between items-center border border-slate-200">
+                            <span class="text-slate-600 text-[11px] font-bold uppercase tracking-tight">Manual Bonus</span>
+                            <span class="text-emerald-600 font-black text-xl">${p.breakdown.manualBonus >= 0 ? `+${p.breakdown.manualBonus}` : p.breakdown.manualBonus}</span>
+                        </div>` : ''}
+                        <div class="bg-emerald-50 p-4 rounded-xl flex justify-between items-center border border-emerald-200">
+                            <span class="text-emerald-800 text-sm font-black uppercase tracking-wider">Total Points</span>
+                            <span class="text-emerald-700 font-black text-2xl">${p.totalPoints}</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -908,7 +1082,7 @@ window.syncPlayerStatsToFirestore = async function (silent = false) {
 
     try {
         if (!silent) console.log("Syncing player stats to Firestore...");
-        const allStats = Analytics.getPlayerStats(State.sessions, State.players);
+        const allStats = Analytics.getPlayerStats(State.sessions, State.players, State.adjustments);
 
         for (const stat of allStats) {
             const playerRef = doc(db, "players", stat.id);
@@ -916,6 +1090,9 @@ window.syncPlayerStatsToFirestore = async function (silent = false) {
                 totalPoints: stat.totalPoints || 0,
                 goals: stat.goals || 0,
                 assists: stat.assists || 0,
+                cleanSheets: stat.cleanSheets || 0,
+                goalsConceded: stat.goalsConceded || 0,
+                wins: stat.wins || 0,
                 appearances: stat.appearances || 0,
                 starts: stat.starts || 0,
                 subs: stat.subs || 0,
@@ -971,8 +1148,8 @@ window.filterPlayerSelection = function () {
     const filtered = State.players.filter(p => p.name.toLowerCase().includes(query));
 
     container.innerHTML = filtered.map(p => `
-        <button onclick="selectPlayerForComparison('${p.id}')" class="w-full text-left p-3 hover:bg-slate-800 rounded-xl transition-colors flex items-center justify-between group">
-            <span class="font-bold text-slate-200 group-hover:text-white">${p.name}</span>
+        <button onclick="selectPlayerForComparison('${p.id}')" class="w-full text-left p-3 hover:bg-slate-100 rounded-xl transition-colors flex items-center justify-between group">
+            <span class="font-bold text-slate-800 group-hover:text-emerald-700">${p.name}</span>
             <span class="text-xs text-slate-500 uppercase font-bold">${p.position}</span>
         </button>
     `).join('');
@@ -994,8 +1171,8 @@ State.updateComparisonView = function () {
     const pB = this.comparisonState.playerB;
 
     // Get Stats
-    const statsA = pA ? Analytics.getPlayerStats(this.sessions, [pA])[0] : null;
-    const statsB = pB ? Analytics.getPlayerStats(this.sessions, [pB])[0] : null;
+    const statsA = pA ? Analytics.getPlayerStats(this.sessions, [pA], this.adjustments)[0] : null;
+    const statsB = pB ? Analytics.getPlayerStats(this.sessions, [pB], this.adjustments)[0] : null;
 
     this.renderComparisonCard('A', pA, statsA, statsB);
     this.renderComparisonCard('B', pB, statsB, statsA);
@@ -1009,74 +1186,68 @@ State.renderComparisonCard = function (slot, player, stats, opponentStats) {
         // Default empty state handles itself in HTML, but if we need to reset:
         if (summaryCard.querySelector('.player-summary')) {
             summaryCard.innerHTML = `
-                <button onclick="openPlayerSelectModal('${slot}')" class="flex flex-col items-center gap-3 text-slate-500 hover:text-primary transition-colors group-hover:scale-105 duration-300">
+                <button onclick="openPlayerSelectModal('${slot}')" class="flex flex-col items-center gap-3 text-slate-400 hover:text-emerald-600 transition-colors group-hover:scale-105 duration-300">
                     <div class="w-16 h-16 rounded-full border-2 border-dashed border-current flex items-center justify-center"><span class="text-4xl font-light">+</span></div>
                     <span class="text-sm font-bold uppercase tracking-widest">Select Player ${slot}</span>
                 </button>`;
-            detailCard.classList.add('opacity-50');
-            detailCard.innerHTML = `<p class="text-slate-600 italic">Select player to view details</p>`;
+            detailCard.classList.add('opacity-60');
+            detailCard.innerHTML = `<p class="text-slate-400 italic">Select player to view details</p>`;
         }
         return;
     }
 
-    // Render Summary (Top Card)
     summaryCard.innerHTML = `
         <div class="player-summary flex flex-col items-center w-full animate-in fade-in zoom-in duration-300">
             <div class="relative mb-2">
-                 <div class="w-14 h-14 md:w-20 md:h-20 bg-slate-800 rounded-full flex items-center justify-center text-xl md:text-3xl shadow-xl border-2 border-slate-700">
+                 <div class="w-14 h-14 md:w-20 md:h-20 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center text-xl md:text-3xl font-black shadow-sm border-2 border-emerald-200">
                     ${player.name.charAt(0)}
                  </div>
-                 <button onclick="openPlayerSelectModal('${slot}')" class="absolute -bottom-1 -right-1 w-6 h-6 md:w-8 md:h-8 bg-slate-700 hover:bg-primary text-white rounded-full flex items-center justify-center border border-slate-900 transition-colors shadow-lg">
-                    <svg class="w-3 h-3 md:w-4 md:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                 <button onclick="openPlayerSelectModal('${slot}')" class="absolute -bottom-1 -right-1 w-6 h-6 md:w-8 md:h-8 bg-white hover:bg-emerald-600 text-slate-700 hover:text-white rounded-full flex items-center justify-center border border-slate-300 transition-colors shadow-sm" title="Change Player">
+                    ${Icons.swap('w-3.5 h-3.5')}
                  </button>
             </div>
-            <h2 class="text-sm md:text-xl font-black text-white text-center leading-tight mb-1">${player.name}</h2>
-            <span class="px-2 py-0.5 bg-slate-800 rounded text-[8px] md:text-[10px] font-bold uppercase tracking-widest text-slate-400">${player.position}</span>
+            <h2 class="text-sm md:text-xl font-black text-slate-900 text-center leading-tight mb-1">${player.name}</h2>
+            <span class="px-2.5 py-0.5 bg-slate-100 rounded-md text-[10px] font-bold uppercase tracking-wider text-slate-600">${player.position}</span>
         </div>`;
 
-    // Render Details (Bottom Card)
-    detailCard.classList.remove('opacity-50');
+    detailCard.classList.remove('opacity-60', 'opacity-50');
 
-    // Helper helper
     const comp = (val, oppVal, inverse = false) => {
-        if (oppVal === undefined || oppVal === null) return 'text-white';
-        if (val === oppVal) return 'text-slate-300';
+        if (oppVal === undefined || oppVal === null) return 'text-slate-900';
+        if (val === oppVal) return 'text-slate-700';
         const better = val > oppVal;
-        if (inverse) return better ? 'text-red-500' : 'text-primary';
-        return better ? 'text-primary' : 'text-red-500'; // Default: Higher is better (green)
+        if (inverse) return better ? 'text-red-600' : 'text-emerald-600';
+        return better ? 'text-emerald-600' : 'text-red-600';
     };
 
     detailCard.innerHTML = `
-        <div class="w-full space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-            <!-- Points Section -->
-            <div class="text-center p-3 md:p-4 bg-slate-800/50 rounded-2xl border border-slate-700/50">
-                <span class="block text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Total Impact</span>
-                <span class="text-2xl md:text-4xl font-black ${comp(stats.totalPoints, opponentStats?.totalPoints)}">${stats.totalPoints}</span>
-                <span class="block text-[8px] md:text-[9px] font-bold uppercase text-slate-600 mt-1">Points</span>
+        <div class="w-full space-y-5 animate-in slide-in-from-bottom-4 duration-500">
+            <div class="text-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Total Impact</span>
+                <span class="text-3xl md:text-4xl font-black ${comp(stats.totalPoints, opponentStats?.totalPoints)}">${stats.totalPoints}</span>
+                <span class="block text-[10px] font-bold uppercase text-slate-400 mt-1">Points</span>
             </div>
 
-            <!-- Main Stats Grid -->
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-2 md:gap-4">
-                <div class="p-2 md:p-3 bg-slate-800/30 rounded-xl border border-slate-700/30 text-center">
-                    <span class="block text-[8px] md:text-[9px] font-black uppercase text-slate-500 mb-1">Goals</span>
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-2.5 md:gap-3.5">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-center">
+                    <span class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Goals</span>
                     <span class="text-lg md:text-2xl font-black ${comp(stats.goals, opponentStats?.goals)}">${stats.goals}</span>
                 </div>
-                <div class="p-2 md:p-3 bg-slate-800/30 rounded-xl border border-slate-700/30 text-center">
-                    <span class="block text-[8px] md:text-[9px] font-black uppercase text-slate-500 mb-1">Assists</span>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-center">
+                    <span class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Assists</span>
                     <span class="text-lg md:text-2xl font-black ${comp(stats.assists, opponentStats?.assists)}">${stats.assists}</span>
                 </div>
-                <div class="p-2 md:p-3 bg-slate-800/30 rounded-xl border border-slate-700/30 text-center">
-                    <span class="block text-[8px] md:text-[9px] font-black uppercase text-slate-500 mb-1">Apps</span>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-center">
+                    <span class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Apps</span>
                     <span class="text-lg md:text-2xl font-black ${comp(stats.appearances, opponentStats?.appearances)}">${stats.appearances}</span>
                 </div>
-                <div class="p-2 md:p-3 bg-slate-800/30 rounded-xl border border-slate-700/30 text-center">
-                    <span class="block text-[8px] md:text-[9px] font-black uppercase text-slate-500 mb-1">Starts</span>
-                    <span class="text-lg md:text-2xl font-black ${comp(stats.starts, opponentStats?.starts)}">${stats.starts}</span>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-center">
+                    <span class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Clean Sheets</span>
+                    <span class="text-lg md:text-2xl font-black ${comp(stats.cleanSheets, opponentStats?.cleanSheets)}">${stats.cleanSheets}</span>
                 </div>
             </div>
 
-            <!-- Discipline -->
-            <div class="space-y-3 pt-4 border-t border-slate-700/50">
+            <div class="space-y-3 pt-4 border-t border-slate-200">
                 <div class="flex justify-between items-center">
                     <span class="text-xs font-bold text-slate-500 uppercase">Yellow Cards</span>
                     <span class="font-black ${comp(stats.yellowCards, opponentStats?.yellowCards, true)}">${stats.yellowCards}</span>
@@ -1086,11 +1257,10 @@ State.renderComparisonCard = function (slot, player, stats, opponentStats) {
                     <span class="font-black ${comp(stats.redCards, opponentStats?.redCards, true)}">${stats.redCards}</span>
                 </div>
             </div>
-            
-            <!-- Ratio -->
-             <div class="pt-4 border-t border-slate-700/50 text-center">
-                <span class="block text-[9px] font-bold uppercase text-slate-500 mb-1">G/A per App</span>
-                <span class="text-xl font-black text-white">${((stats.goals + stats.assists) / (stats.appearances || 1)).toFixed(2)}</span>
+
+             <div class="pt-4 border-t border-slate-200 text-center">
+                <span class="block text-[10px] font-bold uppercase text-slate-500 mb-1">G/A per App</span>
+                <span class="text-xl font-black text-slate-900">${((stats.goals + stats.assists) / (stats.appearances || 1)).toFixed(2)}</span>
             </div>
         </div>`;
 }
@@ -1108,20 +1278,159 @@ window.logout = function () { signOut(auth); window.location.href = 'index.html'
 function renderDeepAnalytics() {
     const c = document.getElementById('session-list');
     if (!window.Analytics) { c.innerHTML = "Analytics not loaded"; return; }
-    const stats = Analytics.getPlayerStats(State.sessions, State.players).sort((a, b) => b.totalPoints - a.totalPoints);
-    c.innerHTML = `<div class="glass-card overflow-hidden rounded-2xl border border-slate-700"><div class="overflow-x-auto"><table class="w-full text-left text-sm whitespace-nowrap"><thead class="bg-slate-800 text-slate-400 uppercase text-[10px] font-black"><tr><th class="px-4 py-3">Player</th><th class="px-4 py-3">Pos</th><th class="px-4 py-3">Apps</th><th class="px-4 py-3 text-primary">G</th><th class="px-4 py-3 text-secondary">A</th><th class="px-4 py-3 text-yellow-400">Y</th><th class="px-4 py-3 text-red-500">R</th><th class="px-4 py-3 font-bold text-white">Pts</th></tr></thead><tbody class="divide-y divide-slate-700/50">${stats.map(p => {
-        return `<tr class="hover:bg-slate-800/40 transition-colors">
-            <td class="px-4 py-3 font-bold text-slate-100">${p.name}</td>
-            <td class="px-4 py-3 text-slate-400 text-xs">${p.position}</td>
-            <td class="px-4 py-3">${p.appearances}</td>
-            <td class="px-4 py-3 text-primary font-bold">${p.goals}</td>
-            <td class="px-4 py-3 text-secondary font-bold">${p.assists}</td>
-            <td class="px-4 py-3 text-yellow-400 font-bold">${p.yellowCards || 0}</td>
-            <td class="px-4 py-3 text-red-500 font-bold">${p.redCards || 0}</td>
-            <td class="px-4 py-3 font-black text-white">${p.totalPoints}</td>
+    const stats = Analytics.getPlayerStats(State.sessions, State.players, State.adjustments).sort((a, b) => b.totalPoints - a.totalPoints);
+    c.innerHTML = `<div class="glass-card overflow-hidden rounded-2xl"><div class="overflow-x-auto"><table class="w-full text-left text-sm whitespace-nowrap"><thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200"><tr><th class="px-4 py-3.5">Player</th><th class="px-4 py-3.5">Pos</th><th class="px-4 py-3.5">Apps</th><th class="px-4 py-3.5 text-emerald-600">G</th><th class="px-4 py-3.5 text-sky-600">A</th><th class="px-4 py-3.5 text-blue-600">CS</th><th class="px-4 py-3.5 text-red-500">GA</th><th class="px-4 py-3.5 text-amber-600">Y</th><th class="px-4 py-3.5 text-red-600">R</th><th class="px-4 py-3.5 text-red-500">OG</th><th class="px-4 py-3.5 font-extrabold text-slate-900">Pts</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white">${stats.map(p => {
+        return `<tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-4 py-3 font-bold text-slate-900">${p.name}</td>
+            <td class="px-4 py-3 text-slate-500 text-xs">${p.position}</td>
+            <td class="px-4 py-3 text-slate-700">${p.appearances}</td>
+            <td class="px-4 py-3 text-emerald-600 font-bold">${p.goals}</td>
+            <td class="px-4 py-3 text-sky-600 font-bold">${p.assists}</td>
+            <td class="px-4 py-3 text-blue-600 font-bold">${p.cleanSheets || 0}</td>
+            <td class="px-4 py-3 text-red-500 font-bold">${p.goalsConceded || 0}</td>
+            <td class="px-4 py-3 text-amber-600 font-bold">${p.yellowCards || 0}</td>
+            <td class="px-4 py-3 text-red-600 font-bold">${p.redCards || 0}</td>
+            <td class="px-4 py-3 text-red-500 font-bold">${p.ownGoals || 0}</td>
+            <td class="px-4 py-3 font-black text-slate-900">${p.totalPoints}</td>
         </tr>`;
     }).join('')}</tbody></table></div></div>`;
 }
+
+// --- Manual Adjustments, Summary & Awards Global Handlers ---
+window.updateManualDraft = function (key, value) {
+    if (!State.manualDraft) return;
+    if (key === 'playerId' || key === 'note') {
+        State.manualDraft[key] = value;
+    } else {
+        const parsed = parseInt(value, 10);
+        State.manualDraft[key] = Number.isFinite(parsed) ? parsed : 0;
+    }
+    const preview = document.getElementById('manual-points-preview');
+    if (preview) {
+        const player = State.players.find(p => p.id === State.manualDraft.playerId);
+        const pts = Analytics.calculateAdjustmentPoints(State.manualDraft, player ? player.position : 'Midfielder');
+        preview.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Points Impact</div><div class="text-2xl font-black text-emerald-700">${pts.total >= 0 ? `+${pts.total}` : pts.total} pts</div>`;
+    }
+};
+
+window.resetManualDraft = function () {
+    State.manualDraft = null;
+    renderManualEntries(document.getElementById('session-list'), State);
+};
+
+window.saveManualAdjustment = async function (e) {
+    e.preventDefault();
+    const draft = State.manualDraft;
+    if (!draft || !draft.playerId) {
+        alert('Please select a player.');
+        return;
+    }
+    const player = State.players.find(p => p.id === draft.playerId);
+    const payload = {
+        playerId: draft.playerId,
+        playerName: player ? player.name : (draft.playerName || ''),
+        year: parseInt(draft.year, 10) || new Date().getFullYear(),
+        starts: Number(draft.starts) || 0,
+        subs: Number(draft.subs) || 0,
+        goals: Number(draft.goals) || 0,
+        assists: Number(draft.assists) || 0,
+        cleanSheets: Number(draft.cleanSheets) || 0,
+        wins: Number(draft.wins) || 0,
+        captainWins: Number(draft.captainWins) || 0,
+        goalsConceded: Number(draft.goalsConceded) || 0,
+        yellowCards: Number(draft.yellowCards) || 0,
+        redCards: Number(draft.redCards) || 0,
+        ownGoals: Number(draft.ownGoals) || 0,
+        bonusPoints: Number(draft.bonusPoints) || 0,
+        note: (draft.note || '').trim(),
+        updatedAt: new Date().toISOString()
+    };
+
+    try {
+        if (draft.id) {
+            await updateDoc(doc(db, 'adjustments', draft.id), payload);
+        } else {
+            payload.createdAt = new Date().toISOString();
+            await addDoc(collection(db, 'adjustments'), payload);
+        }
+        State.manualDraft = null;
+        if (window.syncPlayerStatsToFirestore) await window.syncPlayerStatsToFirestore(true);
+        renderManualEntries(document.getElementById('session-list'), State);
+    } catch (err) {
+        console.error(err);
+        alert('Failed to save manual entry. Check permissions/connection.');
+    }
+};
+
+window.editManualAdjustment = function (id) {
+    const item = State.adjustments.find(a => a.id === id);
+    if (!item) return;
+    State.manualDraft = { ...item };
+    renderManualEntries(document.getElementById('session-list'), State);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.deleteManualAdjustment = async function (id) {
+    if (!confirm('Delete this manual entry?')) return;
+    try {
+        await deleteDoc(doc(db, 'adjustments', id));
+        if (window.syncPlayerStatsToFirestore) await window.syncPlayerStatsToFirestore(true);
+    } catch (err) {
+        console.error(err);
+        alert('Failed to delete manual entry.');
+    }
+};
+
+window.sortFinalSummary = function (key) {
+    if (State.summarySortKey === key) {
+        State.summarySortDir = State.summarySortDir === 'desc' ? 'asc' : 'desc';
+    } else {
+        State.summarySortKey = key;
+        State.summarySortDir = key === 'name' ? 'asc' : 'desc';
+    }
+    State.renderSummaryView();
+};
+
+window.downloadFinalSummaryCSV = function () {
+    const rows = getFilteredSummaryRows(State);
+    if (!rows.length) {
+        alert('No player summary data available to download.');
+        return;
+    }
+    const csvContent = Analytics.generateSummaryCSV(rows);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const yearSuffix = State.summaryYear || 'all';
+    link.setAttribute('href', url);
+    link.setAttribute('download', `phase4fc_final_summary_${yearSuffix}_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+window.copyAwardsSummary = async function () {
+    const year = State.awardYear || getDefaultYear(State.sessions, State.adjustments);
+    const awards = Analytics.getAwards(State.sessions, State.players, State.adjustments, year);
+    const label = year === 'all' ? 'All Time' : year;
+    const fmt = (w, metric) => w ? `${w.name} (${metric})` : 'N/A';
+    const text = [
+        `Phase 4 FC — December Awards (${label})`,
+        `Player of the Year: ${fmt(awards.playerOfTheYear.winner, `${awards.playerOfTheYear.winner?.totalPoints || 0} pts`)}`,
+        `Golden Boot (Top Scorer): ${fmt(awards.goldenBoot.winner, `${awards.goldenBoot.winner?.goals || 0} goals`)}`,
+        `Top Assist: ${fmt(awards.topAssist.winner, `${awards.topAssist.winner?.assists || 0} assists`)}`,
+        `Best Goalkeeper: ${fmt(awards.bestGoalkeeper.winner, `${awards.bestGoalkeeper.winner?.wins || 0}W + ${awards.bestGoalkeeper.winner?.cleanSheets || 0}CS`)}`,
+        `Best Defender: ${fmt(awards.bestDefender.winner, `${awards.bestDefender.winner?.cleanSheets || 0} CS, ${awards.bestDefender.winner?.goalContributions || 0} G+A`)}`
+    ].join('\n');
+    try {
+        await navigator.clipboard.writeText(text);
+        alert('Awards summary copied to clipboard!');
+    } catch {
+        prompt('Copy awards summary:', text);
+    }
+};
 
 window.State = State; window.switchTab = switchTab;
 State.init();

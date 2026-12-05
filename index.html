@@ -11,15 +11,13 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    screens: {
-                        'xs': '375px',
-                    },
+                    screens: { 'xs': '375px' },
                     colors: {
-                        primary: '#10b981',
-                        secondary: '#0ea5e9',
-                        accent: '#f59e0b',
+                        primary: '#059669',
+                        secondary: '#0284c7',
+                        accent: '#d97706',
                         dark: '#0f172a',
-                        card: '#1e293b',
+                        card: '#ffffff',
                     }
                 }
             }
@@ -27,38 +25,37 @@
     </script>
 </head>
 
-<body class="bg-dark text-slate-50">
+<body class="bg-slate-50 text-slate-900">
 
     <!-- Navigation -->
-    <!-- Navigation -->
-    <nav class="sticky top-0 z-[60] glass-card border-b border-slate-700">
+    <nav class="sticky top-0 z-[60] bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <!-- Logo -->
-                <div class="flex items-center gap-2">
-                    <div class="w-10 h-10 sports-gradient rounded-lg flex items-center justify-center shadow-lg">
-                        <span class="text-white font-bold text-xl">P4</span>
+                <a href="index.html" class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 sports-gradient rounded-xl flex items-center justify-center shadow-sm">
+                        <span class="text-white font-bold text-lg">P4</span>
                     </div>
-                    <span class="text-xl font-bold tracking-tight">PHASE 4 <span class="text-primary">FC</span></span>
+                    <span class="text-xl font-extrabold tracking-tight text-slate-900">PHASE 4 <span class="text-emerald-600">FC</span></span>
+                </a>
+
+                <div class="hidden md:flex items-center space-x-2 text-sm">
+                    <a href="index.html" class="nav-link text-emerald-700 bg-emerald-50">Dashboard</a>
+                    <a href="stats/stats.html" class="nav-link text-slate-600">Player Stats</a>
+                    <a href="stats/player-comparison.html" class="nav-link text-slate-600">Comparison</a>
+                    <a href="summary.html" class="nav-link text-slate-600">Summary</a>
+                    <a href="breakdown.html" class="nav-link text-slate-600">Breakdown</a>
+                    <a href="points-system.html" class="nav-link text-slate-600">Points System</a>
+                    <a href="matches.html" class="nav-link text-slate-600">Match History</a>
                 </div>
 
-                <!-- Desktop Nav -->
-                <div class="hidden md:flex space-x-8">
-                    <a href="index.html" class="nav-link font-medium text-primary">Dashboard</a>
-                    <a href="stats/stats.html" class="nav-link text-slate-400">Player Stats</a>
-                    <a href="stats/player-comparison.html" class="nav-link text-slate-400">Comparison</a>
-                    <a href="points-system.html" class="nav-link text-slate-400">Points System</a>
-                    <a href="matches.html" class="nav-link text-slate-400">Match History</a>
-                </div>
-
-                <div class="flex items-center gap-4">
-                    <a href="admin.html" class="hidden md:inline-flex btn-secondary text-sm px-4 py-2">Club Admin</a>
-                    <!-- Hamburger Menu Button -->
-                    <button onclick="toggleMobileMenu()"
-                        class="md:hidden text-white focus:outline-none z-50 relative p-2">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path id="hamburger-icon-path" stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                <div class="flex items-center gap-3">
+                    <a href="admin.html" class="hidden md:inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-all">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Club Admin
+                    </a>
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-700 hover:text-slate-900 focus:outline-none z-50 relative p-2">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path id="hamburger-icon-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
                         </svg>
                     </button>
                 </div>
@@ -68,83 +65,89 @@
 
     <!-- Mobile Menu Overlay -->
     <div id="mobile-menu"
-        class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-xl transform translate-x-full transition-transform duration-300 md:hidden flex flex-col pt-24 px-8">
-        <button onclick="toggleMobileMenu()" class="absolute top-6 right-6 text-white p-2">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        class="fixed inset-0 z-50 bg-white/95 backdrop-blur-xl transform translate-x-full transition-transform duration-300 md:hidden flex flex-col pt-24 px-8">
+        <button onclick="toggleMobileMenu()" class="absolute top-5 right-5 text-slate-700 p-2">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
         </button>
-        <div class="flex flex-col gap-6 text-right">
-            <a href="index.html" class="text-2xl font-bold text-primary transition-colors">Dashboard</a>
-            <a href="stats/stats.html"
-                class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Player Stats</a>
-            <a href="stats/player-comparison.html"
-                class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Comparison</a>
-            <a href="points-system.html" class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Points System</a>
-            <a href="matches.html" class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors">Match
-                History</a>
-            <a href="admin.html"
-                class="text-2xl font-bold text-slate-300 hover:text-primary transition-colors mt-8 pt-8 border-t border-slate-700">Club
-                Admin</a>
+        <div class="flex flex-col gap-5 text-right">
+            <a href="index.html" class="text-2xl font-bold text-emerald-600 transition-colors">Dashboard</a>
+            <a href="stats/stats.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Player Stats</a>
+            <a href="stats/player-comparison.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Comparison</a>
+            <a href="summary.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Summary</a>
+            <a href="breakdown.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Breakdown</a>
+            <a href="points-system.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Points System</a>
+            <a href="matches.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Match History</a>
+            <a href="admin.html" class="text-2xl font-bold text-slate-900 hover:text-emerald-600 transition-colors mt-6 pt-6 border-t border-slate-200">Club Admin</a>
         </div>
     </div>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Hero / Latest Match -->
-        <section id="hero" class="mb-12">
+        <section id="hero" class="mb-10">
             <div id="latest-match-container">
-                <!-- Will be populated by JS -->
-                <div class="animate-pulse bg-slate-800 rounded-2xl h-64 w-full"></div>
+                <div class="animate-pulse bg-slate-200 rounded-3xl h-64 w-full"></div>
             </div>
         </section>
 
         <!-- Stats Overview Grid -->
-        <section id="stats-overview" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            <div class="glass-card p-6 rounded-2xl border-l-4 border-primary">
-                <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-wider">Top Scorer</h3>
-                <div id="top-scorer" class="mt-2 flex items-end gap-2">
-                    <span class="text-3xl font-bold">--</span>
-                    <span class="text-primary text-sm mb-1 pb-1">GOALS</span>
+        <section id="stats-overview" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-emerald-500">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-slate-500 text-xs font-extrabold uppercase tracking-wider">Top Scorer</h3>
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 7 3.5 2.5-1.3 4.2H9.8L8.5 9.5Z"/><path d="M12 7V2"/><path d="m15.5 9.5 4.7-1.5"/><path d="m14.2 13.7 3 4.3"/><path d="m9.8 13.7-3 4.3"/><path d="M8.5 9.5 3.8 8"/></svg>
+                    </div>
+                </div>
+                <div id="top-scorer" class="mt-3 flex items-end gap-3">
+                    <span class="text-4xl font-black text-slate-900">--</span>
+                    <span class="text-emerald-600 text-xs font-bold mb-1">GOALS</span>
                 </div>
             </div>
-            <div class="glass-card p-6 rounded-2xl border-l-4 border-secondary">
-                <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-wider">Most Assists</h3>
-                <div id="top-assister" class="mt-2 flex items-end gap-2">
-                    <span class="text-3xl font-bold">--</span>
-                    <span class="text-secondary text-sm mb-1 pb-1">ASSISTS</span>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-sky-500">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-slate-500 text-xs font-extrabold uppercase tracking-wider">Most Assists</h3>
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4v6l5 3-2 4-5-3-4 4-2-2 4-4-2-5 6-3Z"/><path d="M19 4h2v2"/></svg>
+                    </div>
+                </div>
+                <div id="top-assister" class="mt-3 flex items-end gap-3">
+                    <span class="text-4xl font-black text-slate-900">--</span>
+                    <span class="text-sky-600 text-xs font-bold mb-1">ASSISTS</span>
                 </div>
             </div>
-            <div class="glass-card p-6 rounded-2xl border-l-4 border-accent">
-                <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-wider">Attendance King</h3>
-                <div id="top-attendance" class="mt-2 flex items-end gap-2">
-                    <span class="text-3xl font-bold">--</span>
-                    <span class="text-accent text-sm mb-1 pb-1">SESSIONS</span>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-amber-500">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-slate-500 text-xs font-extrabold uppercase tracking-wider">Attendance King</h3>
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                    </div>
+                </div>
+                <div id="top-attendance" class="mt-3 flex items-end gap-3">
+                    <span class="text-4xl font-black text-slate-900">--</span>
+                    <span class="text-amber-600 text-xs font-bold mb-1">SESSIONS</span>
                 </div>
             </div>
         </section>
 
         <!-- Main Content Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Left: Match History -->
             <div class="lg:col-span-2">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-bold">Recent Sessions</h2>
-                    <a href="matches.html" class="text-primary text-sm font-semibold hover:underline">View All</a>
+                <div class="flex justify-between items-center mb-5">
+                    <h2 class="text-2xl font-extrabold text-slate-900">Recent Sessions</h2>
+                    <a href="matches.html" class="text-emerald-600 text-sm font-bold hover:text-emerald-700 hover:underline">View All →</a>
                 </div>
-                <div id="match-list" class="space-y-4">
-                    <!-- Will be populated by JS -->
+                <div id="match-list" class="space-y-3.5">
                 </div>
             </div>
 
-            <!-- Right: Top Contributors -->
             <div>
-                <h2 class="text-2xl font-bold mb-6">Season Leaders</h2>
-                <div id="leaderboard" class="glass-card rounded-2xl">
-                    <!-- Will be populated by JS -->
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-5">Season Leaders</h2>
+                <div id="leaderboard" class="glass-card rounded-2xl overflow-hidden">
                 </div>
             </div>
         </div>
-
     </main>
 
     <script type="module" src="js/app.js"></script>

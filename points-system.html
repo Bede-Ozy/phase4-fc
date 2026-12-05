@@ -12,11 +12,11 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: '#10b981',
-                        secondary: '#0ea5e9',
-                        accent: '#f59e0b',
+                        primary: '#059669',
+                        secondary: '#0284c7',
+                        accent: '#d97706',
                         dark: '#0f172a',
-                        card: '#1e293b',
+                        card: '#ffffff',
                     }
                 }
             }
@@ -24,273 +24,238 @@
     </script>
 </head>
 
-<body class="bg-dark text-slate-50">
+<body class="bg-slate-50 text-slate-900">
 
     <!-- Navigation -->
-    <nav class="sticky top-0 z-50 glass-card border-b border-slate-700">
+    <nav class="sticky top-0 z-[60] bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <div class="flex items-center gap-2">
-                    <a href="index.html"
-                        class="w-10 h-10 sports-gradient rounded-lg flex items-center justify-center shadow-lg">
-                        <span class="text-white font-bold text-xl">P4</span>
+                <a href="index.html" class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 sports-gradient rounded-xl flex items-center justify-center shadow-sm">
+                        <span class="text-white font-bold text-lg">P4</span>
+                    </div>
+                    <span class="text-xl font-extrabold tracking-tight text-slate-900">PHASE 4 <span class="text-emerald-600">FC</span></span>
+                </a>
+
+                <div class="hidden md:flex items-center space-x-2 text-sm">
+                    <a href="index.html" class="nav-link text-slate-600">Dashboard</a>
+                    <a href="stats/stats.html" class="nav-link text-slate-600">Player Stats</a>
+                    <a href="stats/player-comparison.html" class="nav-link text-slate-600">Comparison</a>
+                    <a href="summary.html" class="nav-link text-slate-600">Summary</a>
+                    <a href="breakdown.html" class="nav-link text-slate-600">Breakdown</a>
+                    <a href="points-system.html" class="nav-link text-emerald-700 bg-emerald-50">Points System</a>
+                    <a href="matches.html" class="nav-link text-slate-600">Match History</a>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <a href="admin.html" class="hidden md:inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-all">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Club Admin
                     </a>
-                    <span class="text-xl font-bold tracking-tight">PHASE 4 <span class="text-primary">FC</span></span>
-                </div>
-
-                <div class="hidden md:flex space-x-8">
-                    <a href="index.html" class="nav-link text-slate-400">Dashboard</a>
-                    <a href="stats/stats.html" class="nav-link text-slate-400">Player Stats</a>
-                    <a href="points-system.html"
-                        class="nav-link font-medium border-b-2 border-primary text-primary">Points System</a>
-                    <a href="matches.html" class="nav-link text-slate-400">Match History</a>
-                </div>
-
-                <div class="flex items-center gap-4">
-                    <a href="index.html"
-                        class="px-4 py-2 rounded-full border border-slate-700 text-sm font-bold hover:bg-slate-800 transition-colors">Back
-                        to Dashboard</a>
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-700 hover:text-slate-900 focus:outline-none z-50 relative p-2">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path id="hamburger-icon-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>
     </nav>
 
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu"
+        class="fixed inset-0 z-50 bg-white/95 backdrop-blur-xl transform translate-x-full transition-transform duration-300 md:hidden flex flex-col pt-24 px-8">
+        <button onclick="toggleMobileMenu()" class="absolute top-5 right-5 text-slate-700 p-2">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+        <div class="flex flex-col gap-5 text-right">
+            <a href="index.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Dashboard</a>
+            <a href="stats/stats.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Player Stats</a>
+            <a href="stats/player-comparison.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Comparison</a>
+            <a href="summary.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Summary</a>
+            <a href="breakdown.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Breakdown</a>
+            <a href="points-system.html" class="text-2xl font-bold text-emerald-600 transition-colors">Points System</a>
+            <a href="matches.html" class="text-2xl font-bold text-slate-700 hover:text-emerald-600 transition-colors">Match History</a>
+            <a href="admin.html" class="text-2xl font-bold text-slate-900 hover:text-emerald-600 transition-colors mt-6 pt-6 border-t border-slate-200">Club Admin</a>
+        </div>
+    </div>
+
     <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div class="text-center mb-16">
-            <h1 class="text-4xl md:text-5xl font-black uppercase tracking-tight mb-4">How We <span
-                    class="text-primary">Calculate Points</span></h1>
-            <p class="text-slate-400 text-lg max-w-2xl mx-auto">Transparency in performance tracking. We weight goals
-                and assists differently based on the player's position to create a fair playing field.</p>
+        <div class="text-center mb-14">
+            <h1 class="text-4xl md:text-5xl font-black uppercase tracking-tight text-slate-900 mb-4">How We <span class="text-emerald-600">Calculate Points</span></h1>
+            <p class="text-slate-600 text-lg max-w-2xl mx-auto">Transparency in performance tracking. We weight goals and assists differently based on the player's position to create a fair playing field.</p>
         </div>
 
         <!-- Core Basics -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
-            <div
-                class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-primary">
-                <div class="text-3xl mb-2">📅</div>
-                <h3 class="font-bold text-white uppercase tracking-wider text-sm mb-1">Appearance</h3>
-                <div class="text-2xl font-black text-primary">+1 <span
-                        class="text-xs text-slate-500 font-bold">pt</span></div>
-                <div class="text-[10px] text-slate-500 font-bold uppercase mt-0">+0.5 for Subs / Swaps</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-14">
+            <div class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-t-emerald-500">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-3">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                </div>
+                <h3 class="font-bold text-slate-900 uppercase tracking-wider text-sm mb-1">Appearance</h3>
+                <div class="text-2xl font-black text-emerald-600">+1 <span class="text-xs text-slate-400 font-bold">pt</span></div>
+                <div class="text-[11px] text-slate-500 font-bold uppercase mt-1">+0.5 for Subs / Swaps</div>
                 <p class="text-xs text-slate-500 mt-2">Awarded for playing. Starters get full points. Subs/Swaps receive points based on their initial entry.</p>
             </div>
-            <div
-                class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-emerald-500">
-                <div class="text-3xl mb-2">🥅</div>
-                <h3 class="font-bold text-white uppercase tracking-wider text-xs mb-1">Clean Sheet</h3>
-                <div class="text-xl font-black text-emerald-500">+2 <span
-                        class="text-xs text-slate-500 font-bold">pts</span></div>
-                <p class="text-[10px] text-slate-500 mt-1 uppercase font-bold">+3 Def / +4 GK</p>
+            <div class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-t-blue-500">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 mb-3">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <h3 class="font-bold text-slate-900 uppercase tracking-wider text-sm mb-1">Clean Sheet</h3>
+                <div class="text-2xl font-black text-blue-600">+2 <span class="text-xs text-slate-400 font-bold">pts</span></div>
+                <p class="text-[11px] text-slate-500 mt-1 uppercase font-bold">+3 Def / +4 GK</p>
+                <p class="text-xs text-slate-500 mt-2">Awarded when the opposing side scores zero goals.</p>
             </div>
-            <div
-                class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-yellow-500">
-                <div class="text-3xl mb-2">🟨</div>
-                <h3 class="font-bold text-white uppercase tracking-wider text-sm mb-1">Yellow Card</h3>
-                <div class="text-2xl font-black text-yellow-500">-2 <span
-                        class="text-xs text-slate-500 font-bold">pts</span></div>
+            <div class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-t-amber-500">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 mb-3">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                </div>
+                <h3 class="font-bold text-slate-900 uppercase tracking-wider text-sm mb-1">Win Bonus</h3>
+                <div class="text-2xl font-black text-amber-600">+1 <span class="text-xs text-slate-400 font-bold">pt</span></div>
+                <p class="text-[11px] text-slate-500 font-bold uppercase mt-1">+1 Extra for Captain</p>
+                <p class="text-xs text-slate-500 mt-2">Awarded to all players on the winning team at the end of the session.</p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-t-yellow-500">
+                <div class="w-12 h-12 rounded-2xl bg-yellow-50 border border-yellow-200 flex items-center justify-center mb-3">
+                    <svg class="w-5 h-6" viewBox="0 0 16 20" fill="none"><rect x="2" y="1" width="12" height="18" rx="2" fill="#eab308" stroke="#ca8a04" stroke-width="1.5"/></svg>
+                </div>
+                <h3 class="font-bold text-slate-900 uppercase tracking-wider text-sm mb-1">Yellow Card</h3>
+                <div class="text-2xl font-black text-amber-600">-2 <span class="text-xs text-slate-400 font-bold">pts</span></div>
                 <p class="text-xs text-slate-500 mt-2">Deducted for a booking during a session.</p>
             </div>
-            <div
-                class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-red-600">
-                <div class="text-3xl mb-2">🟥</div>
-                <h3 class="font-bold text-white uppercase tracking-wider text-sm mb-1">Red Card</h3>
-                <div class="text-2xl font-black text-red-600">-4 <span
-                        class="text-xs text-slate-500 font-bold">pts</span></div>
+            <div class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-t-red-600">
+                <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center mb-3">
+                    <svg class="w-5 h-6" viewBox="0 0 16 20" fill="none"><rect x="2" y="1" width="12" height="18" rx="2" fill="#dc2626" stroke="#b91c1c" stroke-width="1.5"/></svg>
+                </div>
+                <h3 class="font-bold text-slate-900 uppercase tracking-wider text-sm mb-1">Red Card</h3>
+                <div class="text-2xl font-black text-red-600">-4 <span class="text-xs text-slate-400 font-bold">pts</span></div>
                 <p class="text-xs text-slate-500 mt-2">Major deduction for being sent off.</p>
             </div>
-            <div
-                class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-red-400">
-                <div class="text-3xl mb-2">⚠️</div>
-                <h3 class="font-bold text-white uppercase tracking-wider text-sm mb-1">Own Goal</h3>
-                <div class="text-2xl font-black text-red-400">-1 <span
-                        class="text-xs text-slate-500 font-bold">pt</span></div>
+            <div class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-t-rose-500">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mb-3">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+                </div>
+                <h3 class="font-bold text-slate-900 uppercase tracking-wider text-sm mb-1">Own Goal</h3>
+                <div class="text-2xl font-black text-rose-600">-1 <span class="text-xs text-slate-400 font-bold">pt</span></div>
                 <p class="text-xs text-slate-500 mt-2">Flat deduction for scoring one or more own goals during a session.</p>
-            </div>
-            <div
-                class="glass-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border-t-4 border-accent">
-                <div class="text-3xl mb-2">🏆</div>
-                <h3 class="font-bold text-white uppercase tracking-wider text-sm mb-1">Win Bonus</h3>
-                <div class="text-2xl font-black text-accent">+1 <span
-                        class="text-xs text-slate-500 font-bold">pt</span></div>
-                <p class="text-[10px] text-slate-500 font-bold uppercase mt-0">+1 Extra for Captain</p>
-                <p class="text-xs text-slate-500 mt-2">Awarded to all players on the winning team at the end of the session.</p>
             </div>
         </div>
 
         <!-- Detailed Positional Breakdown -->
         <div class="space-y-8">
-            <h2 class="text-2xl font-black uppercase tracking-tight text-white mb-6 border-l-4 border-primary pl-4">
-                Positional Validations</h2>
+            <h2 class="text-2xl font-black uppercase tracking-tight text-slate-900 mb-6 border-l-4 border-emerald-500 pl-4">
+                Positional Valuations</h2>
 
             <!-- Defenders -->
-            <div
-                class="glass-card p-8 rounded-[2rem] border border-slate-700 relative overflow-hidden group hover:border-blue-500/50 transition-all">
-                <div
-                    class="absolute -right-20 -top-20 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl group-hover:bg-blue-500/10 transition-all">
-                </div>
-
+            <div class="glass-card p-8 rounded-3xl relative overflow-hidden group hover:border-blue-300 transition-all">
                 <div class="flex flex-col md:flex-row gap-8 relative z-10">
                     <div class="md:w-1/3">
-                        <div
-                            class="inline-block px-3 py-1 rounded bg-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-widest mb-2">
+                        <div class="inline-block px-3 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold uppercase tracking-wider mb-3">
                             Defenders & GKs</div>
-                        <h3 class="text-2xl font-black text-white mb-2">The Fortress</h3>
-                        <p class="text-slate-400 text-sm leading-relaxed mb-4">Rewarded for clean sheets and attacking
-                            contributions. Goalkeepers get extra bonuses for goals.</p>
-                        <div
-                            class="inline-flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
-                            <span class="text-lg">🧤</span>
+                        <h3 class="text-2xl font-black text-slate-900 mb-2">The Fortress</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">Rewarded for clean sheets and attacking contributions. Goalkeepers get extra bonuses for goals.</p>
+                        <div class="inline-flex items-center gap-2.5 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
+                            <svg class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
                             <div class="text-left">
-                                <div class="text-[10px] text-emerald-400 font-bold uppercase leading-none">GK Special
-                                </div>
-                                <div class="text-xs text-white font-bold">+5 Goal / +4 Clean Sheet</div>
+                                <div class="text-[10px] text-emerald-700 font-bold uppercase leading-none">GK Special</div>
+                                <div class="text-xs text-slate-900 font-bold mt-0.5">+5 Goal / +4 Clean Sheet</div>
                             </div>
                         </div>
                     </div>
                     <div class="md:w-2/3 grid grid-cols-2 gap-4">
-                        <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 relative overflow-hidden">
-                            <div
-                                class="text-3xl absolute right-2 top-1/2 -translate-y-1/2 opacity-20 grayscale grayscale-0">
-                                ⚽</div>
-                            <div class="text-xs font-bold text-slate-500 uppercase relative z-10">Goal Scored</div>
-                            <div class="text-3xl font-black text-white relative z-10">+3 <span
-                                    class="text-sm text-slate-500">pts</span></div>
-                            <div class="text-[10px] text-emerald-500 font-bold uppercase mt-1 relative z-10">GK gets +5
-                            </div>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 relative overflow-hidden">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Goal Scored</div>
+                            <div class="text-3xl font-black text-slate-900 mt-1">+3 <span class="text-sm text-slate-400">pts</span></div>
+                            <div class="text-[11px] text-emerald-600 font-bold uppercase mt-1">GK gets +5</div>
                         </div>
-                        <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 relative overflow-hidden">
-                            <div
-                                class="text-3xl absolute right-2 top-1/2 -translate-y-1/2 opacity-20 grayscale grayscale-0">
-                                👟</div>
-                            <div class="text-xs font-bold text-slate-500 uppercase relative z-10">Assist</div>
-                            <div class="text-3xl font-black text-white relative z-10">+3 <span
-                                    class="text-sm text-slate-500">pts</span></div>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 relative overflow-hidden">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Assist</div>
+                            <div class="text-3xl font-black text-slate-900 mt-1">+3 <span class="text-sm text-slate-400">pts</span></div>
                         </div>
                     </div>
                 </div>
-                <!-- Example -->
-                <div class="mt-6 p-4 bg-slate-900/80 rounded-xl border border-dashed border-slate-700">
+                <div class="mt-6 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
                     <div class="flex items-start gap-3">
-                        <span
-                            class="text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-1">Example</span>
-                        <p class="text-sm text-slate-300">
-                            <span class="font-bold text-white">Dums (Defender)</span> plays, keeps a clean sheet, scores
-                            1 goal, and his team wins.<br>
-                            <span class="text-slate-500 text-xs">Determined as: 1 (App) + 3 (Clean Sheet) + 3 (Goal) + 1 (Win Bonus) =
-                                <span class="text-white font-bold">8 Total Points</span></span>
+                        <span class="text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-0.5">Example</span>
+                        <p class="text-sm text-slate-700">
+                            <span class="font-bold text-slate-900">Dums (Defender)</span> plays, keeps a clean sheet, scores 1 goal, and his team wins.<br>
+                            <span class="text-slate-500 text-xs">Determined as: 1 (App) + 3 (Clean Sheet) + 3 (Goal) + 1 (Win Bonus) = <span class="text-slate-900 font-bold">8 Total Points</span></span>
                         </p>
                     </div>
                 </div>
             </div>
 
             <!-- Midfielders -->
-            <div
-                class="glass-card p-8 rounded-[2rem] border border-slate-700 relative overflow-hidden group hover:border-emerald-500/50 transition-all">
-                <div
-                    class="absolute -right-20 -top-20 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl group-hover:bg-emerald-500/10 transition-all">
-                </div>
-
+            <div class="glass-card p-8 rounded-3xl relative overflow-hidden group hover:border-emerald-300 transition-all">
                 <div class="flex flex-col md:flex-row gap-8 relative z-10">
                     <div class="md:w-1/3">
-                        <div
-                            class="inline-block px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-black uppercase tracking-widest mb-2">
+                        <div class="inline-block px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold uppercase tracking-wider mb-3">
                             Midfielders</div>
-                        <h3 class="text-2xl font-black text-white mb-2">The Engine</h3>
-                        <p class="text-slate-400 text-sm leading-relaxed">Balanced scoring for the playmakers who
-                            control the flow of the game.</p>
+                        <h3 class="text-2xl font-black text-slate-900 mb-2">The Engine</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">Balanced scoring for the playmakers who control the flow of the game.</p>
                     </div>
                     <div class="md:w-2/3 grid grid-cols-2 gap-4">
-                        <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 relative overflow-hidden">
-                            <div
-                                class="text-3xl absolute right-2 top-1/2 -translate-y-1/2 opacity-20 grayscale grayscale-0">
-                                ⚽</div>
-                            <div class="text-xs font-bold text-slate-500 uppercase relative z-10">Goal Scored</div>
-                            <div class="text-3xl font-black text-white relative z-10">+2 <span
-                                    class="text-sm text-slate-500">pts</span></div>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Goal Scored</div>
+                            <div class="text-3xl font-black text-slate-900 mt-1">+2 <span class="text-sm text-slate-400">pts</span></div>
                         </div>
-                        <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 relative overflow-hidden">
-                            <div
-                                class="text-3xl absolute right-2 top-1/2 -translate-y-1/2 opacity-20 grayscale grayscale-0">
-                                👟</div>
-                            <div class="text-xs font-bold text-slate-500 uppercase relative z-10">Assist</div>
-                            <div class="text-3xl font-black text-white relative z-10">+2 <span
-                                    class="text-sm text-slate-500">pts</span></div>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Assist</div>
+                            <div class="text-3xl font-black text-slate-900 mt-1">+2 <span class="text-sm text-slate-400">pts</span></div>
                         </div>
                     </div>
                 </div>
-                <!-- Example -->
-                <div class="mt-6 p-4 bg-slate-900/80 rounded-xl border border-dashed border-slate-700">
+                <div class="mt-6 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
                     <div class="flex items-start gap-3">
-                        <span
-                            class="text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-1">Example</span>
-                        <p class="text-sm text-slate-300">
-                            <span class="font-bold text-white">Biggy (Midfielder)</span> has an amazing game with 1
-                            goal and 2 assists in a win.<br>
-                            <span class="text-slate-500 text-xs">Determined as: 1 (App) + 2 (Goal) + 4 (2 Assists) + 1 (Win Bonus) =
-                                <span class="text-white font-bold">8 Total Points</span></span>
+                        <span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-0.5">Example</span>
+                        <p class="text-sm text-slate-700">
+                            <span class="font-bold text-slate-900">Biggy (Midfielder)</span> has an amazing game with 1 goal and 2 assists in a win.<br>
+                            <span class="text-slate-500 text-xs">Determined as: 1 (App) + 2 (Goal) + 4 (2 Assists) + 1 (Win Bonus) = <span class="text-slate-900 font-bold">8 Total Points</span></span>
                         </p>
                     </div>
                 </div>
             </div>
 
             <!-- Forwards -->
-            <div
-                class="glass-card p-8 rounded-[2rem] border border-slate-700 relative overflow-hidden group hover:border-orange-500/50 transition-all">
-                <div
-                    class="absolute -right-20 -top-20 w-64 h-64 bg-orange-500/5 rounded-full blur-3xl group-hover:bg-orange-500/10 transition-all">
-                </div>
-
+            <div class="glass-card p-8 rounded-3xl relative overflow-hidden group hover:border-orange-300 transition-all">
                 <div class="flex flex-col md:flex-row gap-8 relative z-10">
                     <div class="md:w-1/3">
-                        <div
-                            class="inline-block px-3 py-1 rounded bg-orange-500/20 text-orange-400 text-xs font-black uppercase tracking-widest mb-2">
+                        <div class="inline-block px-3 py-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 text-xs font-extrabold uppercase tracking-wider mb-3">
                             Forwards</div>
-                        <h3 class="text-2xl font-black text-white mb-2">The Finishers</h3>
-                        <p class="text-slate-400 text-sm leading-relaxed">Expected to score. Volume is key for forwards
-                            to rack up big points.</p>
+                        <h3 class="text-2xl font-black text-slate-900 mb-2">The Finishers</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">Expected to score. Volume is key for forwards to rack up big points.</p>
                     </div>
                     <div class="md:w-2/3 grid grid-cols-2 gap-4">
-                        <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 relative overflow-hidden">
-                            <div
-                                class="text-3xl absolute right-2 top-1/2 -translate-y-1/2 opacity-20 grayscale grayscale-0">
-                                ⚽</div>
-                            <div class="text-xs font-bold text-slate-500 uppercase relative z-10">Goal Scored</div>
-                            <div class="text-3xl font-black text-white relative z-10">+2 <span
-                                    class="text-sm text-slate-500">pts</span></div>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Goal Scored</div>
+                            <div class="text-3xl font-black text-slate-900 mt-1">+2 <span class="text-sm text-slate-400">pts</span></div>
                         </div>
-                        <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 relative overflow-hidden">
-                            <div
-                                class="text-3xl absolute right-2 top-1/2 -translate-y-1/2 opacity-20 grayscale grayscale-0">
-                                👟</div>
-                            <div class="text-xs font-bold text-slate-500 uppercase relative z-10">Assist</div>
-                            <div class="text-3xl font-black text-white relative z-10">+1 <span
-                                    class="text-sm text-slate-500">pt</span></div>
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Assist</div>
+                            <div class="text-3xl font-black text-slate-900 mt-1">+1 <span class="text-sm text-slate-400">pt</span></div>
                         </div>
                     </div>
                 </div>
-                <!-- Example -->
-                <div class="mt-6 p-4 bg-slate-900/80 rounded-xl border border-dashed border-slate-700">
+                <div class="mt-6 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
                     <div class="flex items-start gap-3">
-                        <span
-                            class="text-orange-400 bg-orange-400/10 px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-1">Example</span>
-                        <p class="text-sm text-slate-300">
-                            <span class="font-bold text-white">Drogba (Forward)</span> scores 2 goals in a winning match.<br>
-                            <span class="text-slate-500 text-xs">Determined as: 1 (App) + 4 (2 Goals) + 1 (Win Bonus) = <span
-                                    class="text-white font-bold">6 Total Points</span></span>
+                        <span class="text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-0.5">Example</span>
+                        <p class="text-sm text-slate-700">
+                            <span class="font-bold text-slate-900">Drogba (Forward)</span> scores 2 goals in a winning match.<br>
+                            <span class="text-slate-500 text-xs">Determined as: 1 (App) + 4 (2 Goals) + 1 (Win Bonus) = <span class="text-slate-900 font-bold">6 Total Points</span></span>
                         </p>
                     </div>
                 </div>
             </div>
-
         </div>
 
-        <div class="mt-16 text-center">
-            <a href="index.html" class="btn-primary px-8 py-3 rounded-xl shadow-lg shadow-primary/20">Back to
-                Dashboard</a>
+        <div class="mt-14 text-center">
+            <a href="index.html" class="btn-primary px-8 py-3 rounded-xl">Back to Dashboard</a>
         </div>
     </main>
 
-    <script src="js/app.js"></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 
 </html>
